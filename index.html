@@ -141,7 +141,7 @@ input,select,textarea{font-size:16px}
 }
 </style>
 <div class="wrap">
-  <header><div class="hrow"><h1>התימניה · משלוחים</h1><span class="sp"></span><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
+  <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="icon-192.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover">התימניה · משלוחים</h1><span class="sp"></span><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
   <main id="app"></main>
 </div>
 <div id="modal"></div><div id="toast" class="toast" hidden></div>
@@ -1272,12 +1272,11 @@ function makeAssets(c){
   }};
 }
 async function sbCreateUser(pin){
-  const tmp=supabase.createClient(TMN.SUPABASE_URL,TMN.SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-  const email="u"+newId()+"@temaniya.app";
-  const r=await tmp.auth.signUp({email,password:pinPw(pin)});
+  const r=await sb.rpc("admin_create_user",{p_password:pinPw(pin)});
   if(r.error)throw r.error;
-  if(!r.data||!r.data.user)throw new Error("יצירת המשתמש נכשלה");
-  return {uid:r.data.user.id,email};
+  const row=Array.isArray(r.data)?r.data[0]:r.data;
+  if(!row||!row.uid)throw new Error("יצירת המשתמש נכשלה");
+  return {uid:row.uid,email:row.email};
 }
 async function sbSetPin(uid,pin){
   const r=await sb.rpc("admin_set_pin",{p_uid:uid,p_password:pinPw(pin)});
