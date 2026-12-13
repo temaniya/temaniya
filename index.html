@@ -1,4 +1,4 @@
-<!doctype html><html lang="he"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#C0392B"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="התימניה"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script></head><body>
+<!doctype html><html lang="he"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#C0392B"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="התימניה"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script></head><body>
 <title>ניהול משלוחים התימניה</title>
 <meta name="claude:search" content="מערכת ניהול הזמנות ומשלוחים לקייטרינג התימניה: משתמשים, נהגים, רכבים, הזמנות, מעקב משלוח, איסוף ציוד והתראות">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -117,6 +117,28 @@ html[data-theme=dark] .step.todo{background:#352C23;color:#A89A89}
 html[data-theme=dark] .call a{background:#2E7D4F}
 @media screen{html[data-theme=dark] .sheet{background:#2B231B!important;color:#F5EDE0!important;border-color:#4A3D30!important}html[data-theme=dark] .sheet *{color:#F5EDE0!important}html[data-theme=dark] .sheet .tbl,html[data-theme=dark] .sheet .tbl td{background:#2B231B!important;border-color:#4A3D30!important}html[data-theme=dark] .sheet .tbl th{background:#4A3320!important}html[data-theme=dark] .sheet div[style*="border:2px solid #000"]{background:#352C23!important;border-color:#CDBFAE!important}html[data-theme=dark] [data-bo]{background:#3A2E23!important;color:#F5EDE0!important;border-color:#6b563f!important}}
 html[data-theme=dark] .sheet .tbl,html[data-theme=dark] .sheet .tbl td{background:#fff;color:#000;border-color:#CDBFAE}html[data-theme=dark] .sheet .tbl th{background:#FCEBD6;color:#000}html[data-theme=dark] .sheet .c-sub,html[data-theme=dark] .sheet h2{color:#000}html[data-theme=dark] .field input,html[data-theme=dark] .field select,html[data-theme=dark] .field textarea,html[data-theme=dark] .tbl input,html[data-theme=dark] .tbl select{background:#3A2E23;color:#F5EDE0;border-color:#6b563f}html[data-theme=dark] .tbl td,html[data-theme=dark] .tbl th{color:#F5EDE0}html[data-theme=dark] .tbl th{background:#4A3320}html[data-theme=dark] .cube,html[data-theme=dark] .modal{color:#F5EDE0}html[data-theme=dark] .c-sub{color:#E0D2BE}html[data-theme=dark] .step.todo{color:#CDBFAE}html[data-theme=dark] .notice{color:#FFE08A}
+
+/* ---- iPhone / mobile ---- */
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{overflow-x:hidden;padding-bottom:calc(60px + env(safe-area-inset-bottom,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+header{padding-top:max(8px,env(safe-area-inset-top,0px))}
+input,select,textarea{font-size:16px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:600px){
+  h1{font-size:15px;white-space:nowrap}
+  .me span{display:none}
+  .hrow{gap:6px}
+  nav{-webkit-overflow-scrolling:touch;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+  .tab{min-height:40px;padding:0 12px;font-size:14px}
+  .btn{min-height:46px}
+  .ib{width:42px;height:42px}
+  .cube{padding:12px}
+  .dayh{font-size:22px;margin:22px 0 10px}
+  .modal{width:100%!important;max-width:100%!important;border-radius:16px 16px 0 0}
+  .ov{align-items:flex-end}
+  .bar{gap:6px}
+  .tbl{font-size:13px}
+}
 </style>
 <div class="wrap">
   <header><div class="hrow"><h1>התימניה · משלוחים</h1><span class="sp"></span><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>

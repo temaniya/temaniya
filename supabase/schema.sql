@@ -126,6 +126,16 @@ begin
 end $$;
 revoke all on function public.bootstrap_admin(text, text, text) from public, anon, authenticated;
 
+
+-- ---------- הרשאות ל-API (נדרש כשלא מסומן Grant API access automatically) ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant execute on function public.my_type() to authenticated;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_staff() to authenticated;
+grant execute on function public.is_member() to authenticated;
+grant execute on function public.doc_update(text, jsonb) to authenticated;
+
 -- ---------- Realtime ----------
 do $$ begin
   alter publication supabase_realtime add table public.docs;
