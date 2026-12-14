@@ -153,3 +153,39 @@ create policy media_upload on storage.objects for insert to authenticated
 drop policy if exists media_read on storage.objects;
 create policy media_read on storage.objects for select to anon, authenticated
   using (bucket_id = 'media');
+
+-- הגדרת admin_create_user כפי שהיא במסד החי (14/12/26). להוספה לסוף supabase/schema.sql במאגר.
+CREATE OR REPLACE FUNCTION public.admin_create_user(p_password text)
+ RETURNS TABLE(uid uuid, email text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'auth', 'extensions'
+AS $function$
+declare
+  v_uid uuid := gen_random_uuid();
+  v_email text := 'u' || replace(v_uid::text,'-','') || '@temaniya.app';
+begin
+  if not public.is_admin() then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, created_at, updated_at,
+    raw_app_meta_data, raw_user_meta_data, is_super_admin,
+    confirmation_token, email_change, email_change_token_new, recovery_token
+  ) values (
+    '00000000-0000-0000-0000-000000000000', v_uid, 'authenticated', 'authenticated', v_email,
+    extensions.crypt(p_password, extensions.gen_salt('bf')),
+    now(), now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, false,
+    '', '', '', ''
+  );
+  insert into auth.identities (
+    id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+  ) values (
+    gen_random_uuid(), v_uid, v_uid::text,
+    jsonb_build_object('sub', v_uid::text, 'email', v_email),
+    'email', now(), now(), now()
+  );
+  return query select v_uid, v_email;
+end $function$;
