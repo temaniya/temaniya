@@ -69,6 +69,7 @@ nav{display:flex;gap:6px;overflow-x:auto;max-width:1100px;margin:6px auto 0;padd
 .colors{display:flex;gap:8px;flex-wrap:wrap}
 .cc{width:32px;height:32px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
 .cc[aria-pressed="true"]{border-color:var(--ink)}
+.netbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);background:#5a5a5a;color:#fff;padding:6px 14px;border-radius:16px;z-index:75;font-size:13px;font-weight:500;max-width:92vw;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:80;font-weight:700;max-width:90vw}
 .toast.err{background:var(--bad);color:#fff}
 .empty{padding:40px 10px;text-align:center;color:var(--muted)}
@@ -157,7 +158,7 @@ input,select,textarea{font-size:16px}
   <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="icon-192.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover">התימניה · משלוחים</h1><span class="sp"></span><button class="ib" type="button" id="searchBtn" aria-label="חיפוש הזמנה" title="חיפוש הזמנה (Ctrl+K)" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
   <main id="app"></main>
 </div>
-<div id="modal"></div><div id="toast" class="toast" hidden></div>
+<div id="modal"></div><div id="toast" class="toast" hidden></div><div id="netbar" class="netbar" role="status" hidden></div>
 <script>
 "use strict";
 window.claude={use:async()=>null};
@@ -245,6 +246,9 @@ const winStart=w=>{const m=/^(\d{2}):(\d{2})/.exec(w||"");return m?+m[1]*60+ +m[
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function fmtPhone(p){const d=String(p||"").replace(/\D/g,"");if(d.length===10)return d.slice(0,3)+"-"+d.slice(3);if(d.length===9)return d.slice(0,2)+"-"+d.slice(2);return String(p||"")}
 function fmtBirth(s){return s?fmtDate(s):""}
+function netUI(st){const b=$("netbar");if(!b)return;
+  const t=!st.online?"אין קליטה. אפשר להמשיך לעבוד"+(st.pending?" · "+st.pending+(st.pending===1?" פעולה תישלח":" פעולות יישלחו")+" כשהחיבור יחזור":""):st.pending?(st.flushing?"שולח לשרת "+st.pending+" פעולות…":st.pending+" פעולות ממתינות לשליחה"):"";
+  b.textContent=t;b.hidden=!t}
 function toast(msg,err){document.querySelectorAll("form[data-busy]").forEach(f=>{delete f.dataset.busy;const sb=f.querySelector('[type=submit]');if(sb)sb.disabled=false});const t=$("toast");t.textContent=msg;t.className="toast"+(err?" err":"");t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},3500)}
 let actx=null;
 const SND={bell:["פעמון",[[880,0,.2],[1320,.2,.3]],"sine"],ping:["צפצוף",[[880,0,.25]],"sine"],sharp:["חד",[[1200,0,.15],[1200,.25,.15]],"square"],deep:["עמוק",[[440,0,.4]],"triangle"],off:["ללא צליל",[],"sine"]};
@@ -513,7 +517,7 @@ function guardClose(m,dirty=()=>true){
 async function upload(file){
   if(!assets){toast("העלאת קבצים לא זמינה",true);return null}
   if(file.size>32*1024*1024){toast("הקובץ גדול מדי (עד 32MB)",true);return null}
-  try{const r=await assets.upload(file);return r.url}catch(e){toast("ההעלאה נכשלה: "+((e&&e.message)||""),true);return null}
+  try{const r=await assets.upload(file);if(r.queued)toast("אין קליטה. הקובץ נשמר בטלפון ויעלה כשהחיבור יחזור");return r.url}catch(e){toast("ההעלאה נכשלה: "+((e&&e.message)||""),true);return null}
 }
 
 /* ============ render core ============ */
@@ -556,7 +560,7 @@ function render(){
   nav.innerHTML=items.map(([k,l])=>`<button class="tab" type="button" data-v="${k}" aria-pressed="${view===k}">${l}${k==="notifs"&&unread?`<span class="badge">${unread}</span>`:""}${k==="orders"&&oc?`<span class="badge" aria-label="${oc} הזמנות מוצגות">${oc}</span>`:""}${k==="kitchen"?(()=>{const kc=[...orders.values()].filter(o=>!isCancelled(o)&&o.date===todayS()&&!trk(o.id).prepStartAt&&!trk(o.id).readyAt&&!trk(o.id).downAt&&!trk(o.id).loadStartAt&&!trk(o.id).leftAt).length;return kc?`<span class="badge" aria-label="${kc} ממתינות להכנה">${kc}</span>`:""})():""}${k==="pickup"&&pk?`<span class="badge" aria-label="${pk} ממתינות לאיסוף">${pk}</span>`:""}${k==="issues"?(()=>{const ic=openIssues().length;return ic?`<span class="badge" aria-label="${ic} הזמנות פתוחות">${ic}</span>`:""})():""}${k==="bakery"?(()=>{const bc=[...orders.values()].filter(o=>!isCancelled(o)&&o.date===bakeDate&&(o.type==="מרק עוף"||o.type==="מרק בשר")).length;return bc?`<span class="badge" aria-label="${bc} הזמנות למאפיה">${bc}</span>`:""})():""}</button>`).join("");
   ({orders:renderOrders,archive:renderArchive,users:renderUsers,vehicles:renderVehicles,prices:renderPrices,routes:renderRoutes,bakery:renderBakery,kitchen:renderKitchen,pickup:renderPickup,notifs:renderNotifs,issues:renderIssues}[view==="issues"&&!isStaff()?"orders":view]||renderOrders)();
 }
-document.addEventListener("click",e=>{if(e.target.closest("[data-sw]")){(async()=>{try{await sb.auth.signOut()}catch(x){}location.reload()})();return}const t=e.target.closest("[data-v]");if(t){view=t.dataset.v;ls("view",view);render()}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-sw]")){(async()=>{const n=db&&db.pending?db.pending():0;if(n&&!await confirmDlg("יש "+n+" פעולות שעוד לא נשלחו לשרת כי אין קליטה. התנתקות תמחק אותן. להתנתק בכל זאת?",{ok:"התנתקות",cancel:"ביטול",danger:true}))return;try{await sb.auth.signOut()}catch(x){}try{if(db)await db.clearLocal()}catch(x){}try{localStorage.removeItem("tmn_uid")}catch(x){}location.reload()})();return}const t=e.target.closest("[data-v]");if(t){view=t.dataset.v;ls("view",view);render()}});
 
 document.addEventListener("click",e=>{if(!e.target.closest("[data-menu]"))return;openModal(`${xBtn}<h2>${esc(fullName(me))}</h2><div class="c-sub">${esc(me.type)}</div><div class="mfoot" style="justify-content:flex-start"><button class="btn pri" type="button" data-sw>החלף משתמש</button><button class="btn" type="button" data-inst hidden>התקן כאפליקציה למחשב</button></div>`,m=>{m.firstElementChild.classList.add("fullov");m.querySelector(".modal").classList.add("fullm");m.querySelector("[data-x]").onclick=closeModal;
     {const b=m.querySelector("[data-inst]");if(b&&window._bip){b.hidden=false;b.textContent="התקן כאפליקציה";b.onclick=async()=>{try{window._bip.prompt();await window._bip.userChoice}catch(x){}window._bip=null;b.hidden=true}}else if(b&&/iphone|ipad/i.test(navigator.userAgent)&&!window.navigator.standalone){b.hidden=false;b.textContent="איך מתקינים באייפון";b.onclick=()=>toast("בספארי: כפתור השיתוף ← הוסף למסך הבית")}}})});
@@ -777,11 +781,12 @@ function renderLogin(){
     try{
       const r=await sb.rpc("auth_email",{p_name:nm});
       const info=r.data;
+      if(r.error&&(r.status===0||navigator.onLine===false)){loginMsg="אין קליטה. הכניסה הראשונה דורשת חיבור לאינטרנט";render();return}
       if(r.error||!info||!info.email){loginMsg="שם או קוד שגויים";render();return}
       if(info.active===false){blocked=true;needLogin=false;render();return}
       const a=await sb.auth.signInWithPassword({email:info.email,password:pinPw(pin)});
       if(a.error){loginMsg="שם או קוד שגויים";render();return}
-      loginMsg="";needLogin=false;startData();
+      loginMsg="";needLogin=false;if(a.data&&a.data.user)ls("tmn_uid",a.data.user.id);startData();
     }catch(e){loginMsg="שגיאת חיבור, נסו שוב";render()}
   };
 }
@@ -1237,7 +1242,7 @@ function openAddrEdit(o){
       if(!Object.keys(patch).length){back();return}
       try{
         if(isStaff())await db.doc("orders/"+o.id).update(patch);
-        else{const r=await sb.rpc("driver_update_order",{p_order_id:o.id,p_patch:patch});if(r.error)throw r.error}
+        else await db.driverUpdateOrder(o.id,patch);
         const ch=Object.keys(patch).filter(k=>k!=="feeManual").map(k=>FIELD_LBL[k]||k);
         const noFee=conv&&!cityRowV(want.city,pvOf(o));
         notifyAll(conv?`${ordLbl(o)} (${o.first||""} ${o.last||""}) הפכה מאיסוף עצמי למשלוח ל${want.street} ${want.houseNo}, ${want.city} (${want.window}) על ידי ${fullName(me)}${noFee?". העיר לא ברשימת דמי המשלוח, צריך לתמחר ידנית":""}`
@@ -1767,14 +1772,107 @@ const pinPw=p=>"tmn"+p;
 const splitPath=p=>{const k=p.indexOf("/");return [p.slice(0,k),p.slice(k+1)]};
 const cleanObj=o=>JSON.parse(JSON.stringify(o==null?{}:o));
 const newId=()=>(crypto.randomUUID?crypto.randomUUID().replace(/-/g,""):Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,20);
-function makeDb(c){
-  const mkSnap=(id,row)=>({id,exists:!!row,data:()=>row?row.data:undefined});
-  /* עדכון חי עמיד: ערוץ שנסגר או נכשל (למשל אחרי שהטלפון ישן ותוקף הכניסה פג) נפתח מחדש,
-     והנתונים נטענים מחדש כשהאפליקציה חוזרת לחזית, כשהרשת חוזרת, וכל 2 דקות כגיבוי. */
+/* ============ שכבת נתונים: עבודה גם בלי קליטה ============
+   כל מה שנטען נשמר גם בטלפון (IndexedDB), כך שהאפליקציה נפתחת ועובדת במצב טיסה, בלי קליטה ובמעבר בין וויפי לסלולר.
+   כל פעולה נשמרת מיד במכשיר ומוצגת על המסך. אם אין חיבור, היא נכנסת לתור (localStorage) ונשלחת לשרת לפי הסדר כשהחיבור חוזר.
+   כל הפעולות בתור בטוחות לשליחה חוזרת (קביעה, עדכון חלקי, מחיקה), כך ששליחה כפולה אחרי ניתוק באמצע לא יוצרת כפילות. */
+const OB_KEY="tmn_outbox_v1";
+const netErr=e=>{if(typeof navigator!=="undefined"&&navigator.onLine===false)return true;if(!e)return true;if(e.status===0||e.name==="AbortError"||e.name==="TimeoutError"||e.name==="StorageUnknownError"||e.name==="AuthRetryableFetchError"||e.tmnTimeout)return true;return /failed to fetch|networkerror|load failed|network|fetcherror|timed? ?out|econn|enotfound|internet/i.test(String(e.message||e))};
+const authErr=e=>!!e&&(e.status===401||/^PGRST30[123]$/.test(e.code||"")||/jwt/i.test(String(e.message||"")));
+const withTimeout=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej({tmnTimeout:true,message:"timeout"}),ms);p.then(v=>{clearTimeout(t);res(v)},e=>{clearTimeout(t);rej(e)})});
+const idb=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open("tmn_local",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+  const tx=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction("kv",mode);const s=t.objectStore("kv");const out=fn(s);t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
+  return {get:k=>tx("readonly",s=>s.get(k)).catch(()=>undefined),put:(k,v)=>tx("readwrite",s=>{s.put(v,k)}).catch(()=>{}),del:k=>tx("readwrite",s=>{s.delete(k)}).catch(()=>{}),clear:()=>tx("readwrite",s=>{s.clear()}).catch(()=>{})};
+})();
+function makeDb(c,hooks={}){
+  const clone=o=>JSON.parse(JSON.stringify(o==null?{}:o));
+  /* ---- תור הפעולות ---- */
+  let outbox=[];try{outbox=JSON.parse(localStorage.getItem(OB_KEY)||"[]")||[]}catch(e){outbox=[]}
+  const saveOutbox=()=>{try{localStorage.setItem(OB_KEY,JSON.stringify(outbox))}catch(e){}};
+  const net={online:typeof navigator==="undefined"||navigator.onLine!==false,flushing:false};
+  const ui=()=>{try{hooks.onState&&hooks.onState({online:net.online,pending:outbox.length,flushing:net.flushing})}catch(e){}};
+  const setOnline=v=>{if(net.online!==v){net.online=v;ui()}};
+  /* ---- מאגר מקומי לכל אוסף ---- */
+  const stores=new Map();
+  const store=coll=>{let s=stores.get(coll);if(!s){s={map:new Map(),fns:new Set(),fresh:false,cacheRead:null,saveT:null};stores.set(coll,s)}return s};
+  const opColl=op=>op.t==="rpc"?op.coll:splitPath(op.path)[0];
+  const opId=op=>op.t==="rpc"?op.id:splitPath(op.path)[1];
+  function applyOp(op,map){
+    const id=opId(op);
+    if(op.t==="set")map.set(id,clone(op.data));
+    else if(op.t==="update"||op.t==="rpc"){if(map.has(id))map.set(id,Object.assign({},map.get(id),clone(op.patch)))}
+    else if(op.t==="delete")map.delete(id);
+  }
+  const replay=(coll,map,onlyId)=>outbox.forEach(op=>{if(op.t!=="upload"&&opColl(op)===coll&&(onlyId==null||opId(op)===onlyId))applyOp(op,map)});
+  const saveCache=coll=>{const s=store(coll);clearTimeout(s.saveT);s.saveT=setTimeout(()=>idb.put("c:"+coll,[...s.map]),400)};
+  const changed=coll=>{const s=store(coll);s.fns.forEach(f=>{try{f()}catch(e){console.error(e)}});saveCache(coll)};
+  const readCache=coll=>{const s=store(coll);if(!s.cacheRead)s.cacheRead=idb.get("c:"+coll).then(rows=>{if(s.fresh||!Array.isArray(rows))return;rows.forEach(([k,v])=>{if(!s.map.has(k))s.map.set(k,v)});replay(coll,s.map);s.fns.forEach(f=>{try{f()}catch(e){}})});return s.cacheRead};
+  /* ---- ביצוע פעולה בשרת ---- */
+  async function exec(op){
+    let r;
+    if(op.t==="set"){const [coll,id]=splitPath(op.path);r=await c.from("docs").upsert({path:op.path,coll,id,data:op.data,updated_at:op.at})}
+    else if(op.t==="update")r=await c.rpc("doc_update",{p_path:op.path,p_patch:op.patch});
+    else if(op.t==="delete")r=await c.from("docs").delete().eq("path",op.path);
+    else if(op.t==="rpc")r=await c.rpc(op.fn,op.args);
+    else if(op.t==="upload"){
+      const blob=await idb.get("m:"+op.name);if(!blob)return;
+      r=await c.storage.from("media").upload(op.name,blob,{contentType:op.type||undefined,cacheControl:"31536000"});
+      if(r.error&&(r.error.statusCode==="409"||r.error.status===409||/exist/i.test(r.error.message||"")))r={};
+      if(!r.error)idb.del("m:"+op.name);
+    }
+    if(r&&r.error)throw Object.assign({},r.error,{status:r.status!=null?r.status:r.error.status,message:r.error.message,name:r.error.name});
+  }
+  async function hasSession(){try{const r=await c.auth.getSession();return !!(r.data&&r.data.session)}catch(e){return false}}
+  let flushTimer=null;
+  const flushSoon=(ms=300)=>{clearTimeout(flushTimer);flushTimer=setTimeout(flush,ms)};
+  async function flush(){
+    if(net.flushing||!outbox.length)return;
+    if(typeof navigator!=="undefined"&&navigator.onLine===false){setOnline(false);return}
+    net.flushing=true;ui();
+    let sent=0,done=0;const bad=new Set();
+    try{
+      if(!await hasSession()){setOnline(false);return}
+      while(outbox.length){
+        const op=outbox[0];
+        try{await withTimeout(exec(op),20000);setOnline(true);done++}
+        catch(e){
+          if(netErr(e)){setOnline(false);break}
+          if(authErr(e)){await hasSession();break}
+          console.warn("פעולה נדחתה בשרת",op,e);bad.add(op.t==="upload"?null:opColl(op));
+          try{hooks.onReject&&hooks.onReject(op,e)}catch(x){}
+        }
+        outbox.shift();saveOutbox();sent++;ui();
+      }
+    }finally{
+      net.flushing=false;ui();
+      if(done&&!outbox.length&&hooks.onFlushed)hooks.onFlushed(done);
+      bad.forEach(coll=>{if(coll)subs.forEach(s=>{if(s.coll===coll)s.reload()})});
+    }
+  }
+  /* כתיבה: קודם מנסים ישר לשרת. אם אין חיבור, שומרים בתור וממשיכים לעבוד כרגיל */
+  async function write(op){
+    op.k=newId();op.at=new Date().toISOString();
+    if(op.t!=="upload"){const s=store(opColl(op));applyOp(op,s.map)}
+    const direct=!outbox.length&&net.online&&!(typeof navigator!=="undefined"&&navigator.onLine===false);
+    if(direct){
+      try{await withTimeout(exec(op),12000);setOnline(true);if(op.t!=="upload")changed(opColl(op));return}
+      catch(e){
+        if(!netErr(e)&&!authErr(e)){
+          if(op.t!=="upload"){const coll=opColl(op);subs.forEach(s=>{if(s.coll===coll)s.reload()})}
+          throw e;
+        }
+        if(netErr(e))setOnline(false);
+      }
+    }
+    outbox.push(op);saveOutbox();ui();
+    if(op.t!=="upload")changed(opColl(op));
+    flushSoon(direct?3000:300);
+  }
+  /* ---- עדכון חי עמיד ---- */
   const subs=new Set();
   const freshToken=async()=>{try{const r=await c.auth.getSession();const t=r.data&&r.data.session&&r.data.session.access_token;if(t)await c.realtime.setAuth(t)}catch(e){}};
-  function live(prefix,filter,onEvent,reload){
-    const sub={ch:null,dead:false,timer:null,tries:0,reload};
+  function live(coll,prefix,filter,onEvent,reload){
+    const sub={ch:null,dead:false,timer:null,tries:0,reload,coll};
     const open=()=>{
       if(sub.dead)return;
       const old=sub.ch;sub.ch=null;if(old)c.removeChannel(old);
@@ -1782,7 +1880,7 @@ function makeDb(c){
       sub.ch=ch;
       ch.subscribe(st=>{
         if(sub.dead||sub.ch!==ch)return;
-        if(st==="SUBSCRIBED"){sub.tries=0;reload();return}
+        if(st==="SUBSCRIBED"){sub.tries=0;reload();flushSoon(500);return}
         if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED")retry();
       });
     };
@@ -1798,20 +1896,36 @@ function makeDb(c){
   let busy=false;
   async function resync(reconnect){
     if(busy)return;busy=true;
-    try{await freshToken();subs.forEach(s=>reconnect?s.restart():s.reload())}finally{busy=false}
+    try{await freshToken();await flush();subs.forEach(s=>reconnect?s.restart():s.reload())}finally{busy=false}
   }
+  /* שגיאת טעינה: שגיאת רשת לא עוצרת את האפליקציה; ממשיכים עם מה שיש במכשיר */
+  const loadFail=(e,errCb,coll)=>{if(netErr(e)||authErr(e)){setOnline(false);return}if(errCb&&!store(coll).map.size)errCb(e);else console.warn(e)};
+  const onRow=(coll,p)=>{
+    const s=store(coll);
+    if(p.eventType==="DELETE"){const old=p.old||{};const id=old.id||(old.path?splitPath(old.path)[1]:null);if(id){s.map.delete(id);replay(coll,s.map,id);changed(coll)}return}
+    if(p.new&&p.new.id){s.map.set(p.new.id,p.new.data);replay(coll,s.map,p.new.id);changed(coll)}
+  };
   function docRef(path){
-    const id=splitPath(path)[1];
+    const [coll,id]=splitPath(path);
     const ref={
       id,path,
-      async get(){const r=await c.from("docs").select("data").eq("path",path).maybeSingle();if(r.error)throw r.error;return mkSnap(id,r.data)},
-      async set(obj){const [coll,i]=splitPath(path);const r=await c.from("docs").upsert({path,coll,id:i,data:cleanObj(obj),updated_at:new Date().toISOString()});if(r.error)throw r.error},
-      async update(patch){const r=await c.rpc("doc_update",{p_path:path,p_patch:cleanObj(patch)});if(r.error)throw r.error},
-      async delete(){const r=await c.from("docs").delete().eq("path",path);if(r.error)throw r.error},
+      async get(){const s=store(coll);try{const r=await c.from("docs").select("data").eq("path",path).maybeSingle();if(r.error)throw Object.assign({},r.error,{status:r.status});setOnline(true);return {id,exists:!!r.data,data:()=>r.data?r.data.data:undefined}}catch(e){if(netErr(e)&&s.map.has(id))return {id,exists:true,data:()=>s.map.get(id)};throw e}},
+      set(obj){return write({t:"set",path,data:clone(obj)})},
+      update(patch){return write({t:"update",path,patch:clone(patch)})},
+      delete(){return write({t:"delete",path})},
       onSnapshot(cb,errCb){
-        const push=()=>ref.get().then(cb).catch(e=>errCb&&errCb(e));
-        push();
-        return live("d","path=eq."+path,push,push);
+        const s=store(coll);
+        const emit=()=>{const d=s.map.get(id);cb({id,exists:d!==undefined,data:()=>d})};
+        s.fns.add(emit);
+        readCache(coll).then(()=>{if(s.map.has(id))emit()});
+        const load=async()=>{
+          try{const r=await c.from("docs").select("data").eq("path",path).maybeSingle();if(r.error)throw Object.assign({},r.error,{status:r.status});
+            setOnline(true);if(r.data)s.map.set(id,r.data.data);else s.map.delete(id);replay(coll,s.map,id);changed(coll)}
+          catch(e){loadFail(e,errCb,coll)}
+        };
+        load();
+        const stop=live(coll,"d","path=eq."+path,p=>onRow(coll,p),load);
+        return ()=>{s.fns.delete(emit);stop()};
       }
     };
     return ref;
@@ -1820,39 +1934,54 @@ function makeDb(c){
     return {
       doc(id){return docRef(name+"/"+(id||newId()))},
       onSnapshot(cb,errCb){
-        const map=new Map();
-        const emit=()=>cb({docs:[...map].map(([id,d])=>({id,data:()=>d}))});
+        const s=store(name);
+        const emit=()=>cb({docs:[...s.map].map(([id,d])=>({id,data:()=>d}))});
+        s.fns.add(emit);
+        readCache(name);
         const load=async()=>{
           try{
             const fresh=new Map();let from=0;
             for(;;){
-              const r=await c.from("docs").select("id,data").eq("coll",name).order("path").range(from,from+999);
-              if(r.error)throw r.error;
+              const r=await withTimeout(c.from("docs").select("id,data").eq("coll",name).order("path").range(from,from+999),25000);
+              if(r.error)throw Object.assign({},r.error,{status:r.status});
               r.data.forEach(x=>fresh.set(x.id,x.data));
               if(r.data.length<1000)break;from+=1000;
             }
-            map.clear();fresh.forEach((v,k)=>map.set(k,v));emit();
-          }catch(e){errCb&&errCb(e)}
+            setOnline(true);s.fresh=true;s.map=fresh;replay(name,s.map);changed(name);
+          }catch(e){loadFail(e,errCb,name)}
         };
         load();
-        return live("c"+name,"coll=eq."+name,p=>{
-          if(p.eventType==="DELETE"){const old=p.old||{};const id=old.id||(old.path?splitPath(old.path)[1]:null);if(id){map.delete(id);emit()}return}
-          if(p.new&&p.new.id){map.set(p.new.id,p.new.data);emit()}
-        },load);
+        const stop=live(name,"c"+name,"coll=eq."+name,p=>onRow(name,p),load);
+        return ()=>{s.fns.delete(emit);stop()};
       }
     };
   }
-  return {doc:docRef,collection:colRef,resync};
-}
-function makeAssets(c){
-  return {async upload(file){
+  /* עדכון נהג דרך הפונקציה בשרת, גם הוא נכנס לתור כשאין קליטה */
+  const driverUpdateOrder=(orderId,patch)=>write({t:"rpc",fn:"driver_update_order",args:{p_order_id:orderId,p_patch:clone(patch)},coll:"orders",id:orderId,patch:clone(patch)});
+  /* תמונה או סרטון: בלי קליטה הקובץ נשמר במכשיר ועולה כשהחיבור חוזר. הכתובת שלו ידועה מראש */
+  async function upload(file){
     const ext=((file.name||"").split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"bin";
     const name=newId()+"."+ext;
-    const r=await c.storage.from("media").upload(name,file,{contentType:file.type||undefined,cacheControl:"31536000"});
-    if(r.error)throw r.error;
-    return {url:c.storage.from("media").getPublicUrl(name).data.publicUrl};
-  }};
+    const url=c.storage.from("media").getPublicUrl(name).data.publicUrl;
+    const direct=!outbox.length&&net.online&&!(typeof navigator!=="undefined"&&navigator.onLine===false);
+    if(direct){
+      try{const r=await withTimeout(c.storage.from("media").upload(name,file,{contentType:file.type||undefined,cacheControl:"31536000"}),60000);if(r.error)throw r.error;return {url}}
+      catch(e){if(!netErr(e))throw e;setOnline(false)}
+    }
+    await idb.put("m:"+name,file);
+    await write({t:"upload",name,type:file.type||""});
+    return {url,queued:true};
+  }
+  async function clearLocal(){outbox=[];saveOutbox();stores.forEach(s=>s.map.clear());await idb.clear()}
+  if(typeof window!=="undefined"){
+    window.addEventListener("online",()=>{net.online=true;ui();flushSoon(500)});
+    window.addEventListener("offline",()=>setOnline(false));
+  }
+  setInterval(()=>{if(outbox.length)flush()},20000);
+  setTimeout(ui,0);if(outbox.length)flushSoon(1500);
+  return {doc:docRef,collection:colRef,resync,flush,driverUpdateOrder,upload,clearLocal,pending:()=>outbox.length,isNetErr:netErr};
 }
+function makeAssets(c){return {upload:file=>db.upload(file)}}
 async function sbCreateUser(pin){
   const r=await sb.rpc("admin_create_user",{p_password:pinPw(pin)});
   if(r.error)throw r.error;
@@ -1864,11 +1993,16 @@ async function sbSetPin(uid,pin){
   const r=await sb.rpc("admin_set_pin",{p_uid:uid,p_password:pinPw(pin)});
   if(r.error)throw r.error;
 }
-async function startData(){
+async function startData(offlineUid){
   if(dataStarted)return;dataStarted=true;
-  db=makeDb(sb);assets=makeAssets(sb);
-  const ss=await sb.auth.getSession();authUid=ss.data&&ss.data.session?ss.data.session.user.id:null;
-  const fail=e=>{dbError="החיבור לנתונים נפסק"+(e&&e.code?" ("+e.code+")":"")+". רענן את הדף.";render()};
+  db=makeDb(sb,{onState:netUI,
+    onReject:(op,e)=>toast("פעולה שנשמרה בלי קליטה לא התקבלה בשרת: "+((e&&e.message)||"שגיאה"),true),
+    onFlushed:n=>toast("החיבור חזר. "+n+(n===1?" פעולה נשלחה":" פעולות נשלחו")+" לשרת")});
+  assets=makeAssets(sb);
+  let ss=null;try{ss=await sb.auth.getSession()}catch(e){}
+  authUid=ss&&ss.data&&ss.data.session?ss.data.session.user.id:(offlineUid||ls("tmn_uid"));
+  if(ss&&ss.data&&ss.data.session)ls("tmn_uid",authUid);
+  const fail=e=>{if(db&&db.isNetErr(e))return;dbError="החיבור לנתונים נפסק"+(e&&e.code?" ("+e.code+")":"")+". רענן את הדף.";render()};
   const col=(name,key,apply)=>db.collection(name).onSnapshot(s=>{apply(s);loaded[key]=true;
     if(key==="track"&&detailId&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))drawDetail();render()},fail);
   col("users","users",s=>{users=new Map(s.docs.map(x=>[x.id,Object.assign({id:x.id},x.data())]));if(me&&users.has(me.id)){const nu=users.get(me.id);if(nu.active===false){blocked=true;me=null}else me=nu}});
@@ -1894,8 +2028,13 @@ async function startData(){
   if(!window.TMN||!TMN.SUPABASE_URL||/YOUR-/.test(TMN.SUPABASE_URL)||/YOUR-/.test(TMN.SUPABASE_KEY||"")){dbError="האפליקציה עדיין לא מחוברת לשרת הנתונים. יש להשלים את ההגדרה בקובץ config.js (ראו README).";render();return}
   if(!window.supabase){dbError="טעינת ספריית החיבור נכשלה. בדקו חיבור לאינטרנט ורענו את הדף.";render();return}
   sb=supabase.createClient(TMN.SUPABASE_URL,TMN.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-  const ss=await sb.auth.getSession();
-  if(!ss.data||!ss.data.session){needLogin=true;render();return}
+  let ss;try{ss=await sb.auth.getSession()}catch(e){ss={data:null,error:e}}
+  if(!ss.data||!ss.data.session){
+    /* בלי קליטה אי אפשר לחדש את הכניסה מול השרת, אבל המשתמש כבר מחובר במכשיר: ממשיכים עם הנתונים השמורים */
+    const uid=ls("tmn_uid"),er=ss.error;
+    const offline=navigator.onLine===false||!!(er&&(er.name==="AuthRetryableFetchError"||er.status===0||/fetch|network|load failed/i.test(er.message||"")));
+    if(uid&&offline){startData(uid);return}
+    needLogin=true;render();return}
   startData();
 })();
 </script>
