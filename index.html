@@ -144,9 +144,17 @@ input,select,textarea{font-size:16px}
   .bar{gap:6px}
   .tbl{font-size:13px}
 }
+.acw{position:relative}.acl{position:absolute;inset-inline:0;top:100%;z-index:60;margin-top:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:300px;overflow:auto}
+.aci{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:6px 12px;cursor:pointer;font-size:16px;text-align:start}.aci+.aci{border-top:1px solid var(--line)}.aci small{color:var(--muted);font-size:13px;flex:none}.aci.on,.aci:hover{background:var(--accent-soft)}
+.fhint{font-size:13px;margin-top:4px;color:var(--warn);font-weight:600}.fhint.bad{color:var(--bad)}.fhint.ok{color:var(--ok)}
+.cust{border:1px solid var(--line);background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin:0 0 10px}.cust .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cust .btn{white-space:normal;text-align:start;min-height:38px}
+.ov.sov{align-items:flex-start}.modal.smod{width:min(720px,100%)}.smod #sq{font-size:18px;min-height:50px}
+.sres{display:flex;flex-direction:column;gap:8px;margin-top:6px}.srow{display:flex;flex-direction:column;gap:2px;width:100%;text-align:start;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px}.srow:hover{border-color:var(--accent)}
+.srow .sr1{display:flex;justify-content:space-between;gap:10px;font-size:15px}.srow .sr2{font-size:18px;font-weight:800}.srow .sr3{color:var(--muted);font-size:14px}.srow .sr4{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.srow.sclosed{opacity:.8;border-style:dashed}.smut{color:var(--muted);font-size:14px}.stag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink)}
 </style>
 <div class="wrap">
-  <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="icon-192.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover">התימניה · משלוחים</h1><span class="sp"></span><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
+  <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="icon-192.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover">התימניה · משלוחים</h1><span class="sp"></span><button class="ib" type="button" id="searchBtn" aria-label="חיפוש הזמנה" title="חיפוש הזמנה (Ctrl+K)" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
   <main id="app"></main>
 </div>
 <div id="modal"></div><div id="toast" class="toast" hidden></div>
@@ -510,6 +518,7 @@ const unreadCount=()=>{const s=+ls(seenKey())||0;return relevantNotifs().filter(
 function render(){
   $("app").classList.remove("bk");
   const m=$("me"),nav=$("nav"),app=$("app");
+  {const sbt=$("searchBtn");if(sbt)sbt.hidden=!(!dbError&&!needLogin&&ready()&&!blocked&&me)}
   if(dbError){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="notice">${esc(dbError)}</div>`;return}
   if(needLogin){m.innerHTML="";nav.innerHTML="";renderLogin();return}
   if(!ready()){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="empty">טוען…</div>`;return}
@@ -526,6 +535,208 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-sw]")){(async()
 
 document.addEventListener("click",e=>{if(!e.target.closest("[data-menu]"))return;openModal(`${xBtn}<h2>${esc(fullName(me))}</h2><div class="c-sub">${esc(me.type)}</div><div class="mfoot" style="justify-content:flex-start"><button class="btn pri" type="button" data-sw>החלף משתמש</button><button class="btn" type="button" data-inst hidden>התקן כאפליקציה למחשב</button></div>`,m=>{m.firstElementChild.classList.add("fullov");m.querySelector(".modal").classList.add("fullm");m.querySelector("[data-x]").onclick=closeModal;
     {const b=m.querySelector("[data-inst]");if(b&&window._bip){b.hidden=false;b.textContent="התקן כאפליקציה";b.onclick=async()=>{try{window._bip.prompt();await window._bip.userChoice}catch(x){}window._bip=null;b.hidden=true}}else if(b&&/iphone|ipad/i.test(navigator.userAgent)&&!window.navigator.standalone){b.hidden=false;b.textContent="איך מתקינים באייפון";b.onclick=()=>toast("בספארי: כפתור השיתוף ← הוסף למסך הבית")}}})});
+/* ============ חיפוש חופשי, השלמת יישובים ורחובות, בדיקת טלפון ============ */
+/* נרמול טקסט לחיפוש: בלי ניקוד וסימני פיסוק, אותיות סופיות כרגילות, יי/וו כפולים כיחידים */
+function normTxt(s){return String(s==null?"":s).toLowerCase().replace(/[֑-ׇ]/g,"").replace(/[ךםןףץ]/g,c=>({"ך":"כ","ם":"מ","ן":"נ","ף":"פ","ץ":"צ"}[c])).replace(/יי/g,"י").replace(/וו/g,"ו").replace(/["'`׳״.,()\\:;!?#־–—-]/g," ").replace(/\s+/g," ").trim()}
+const normKey=s=>normTxt(s).replace(/ /g,"");
+/* טלפון ישראלי: מחזיר את הספרות בפורמט מקומי (0...) או null אם המספר לא תקין */
+function ilPhone(p){
+  let d=String(p||"").replace(/\D/g,"");
+  if(/^\s*(\+|00)/.test(String(p||""))){d=d.replace(/^00/,"");if(!d.startsWith("972"))return null}
+  if(d.startsWith("972")&&d.length>=11){d=d.slice(3);if(d[0]!=="0")d="0"+d}
+  if(/^05[0-689]\d{7}$/.test(d))return d;   // נייד
+  if(/^07[2-9]\d{7}$/.test(d))return d;     // 07X
+  if(/^0[23489][2-9]\d{6}$/.test(d))return d;// קווי
+  return null;
+}
+const PHONE_ERR="הטלפון הראשי לא תקין. צריך מספר ישראלי: נייד 05X עם 10 ספרות, קווי 02/03/04/08/09 עם 9 ספרות, או 07X.";
+const phoneDigits=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("972")&&d.length>=11){d=d.slice(3);if(d[0]!=="0")d="0"+d}return d};
+/* תווית מצב לחיפוש ולתוצאות */
+function searchTag(o){if(isCancelled(o))return "בוטלה";if(isClosed(o))return "סגורה · בארכיון";return ""}
+/* כל הטקסט של הזמנה, כולל שדות שיתווספו בעתיד (למשל שם לחשבונית והערות) */
+const SKIP_KEY=/(Id|At|By|Url|url|Hash)$|^(id|createdAt|status|stage|closeConfirm|cancelLate|photoUrl|feeManual|totalManual|price)$/;
+function orderHay(o){
+  const parts=[];
+  const add=v=>{if(v==null||v==="")return;if(Array.isArray(v)){v.forEach(add);return}if(typeof v==="object"){for(const [k,x] of Object.entries(v)){if(SKIP_KEY.test(k))continue;if(typeof x==="number"||typeof x==="boolean")parts.push(k);else add(x)}return}if(typeof v!=="boolean")parts.push(String(v))};
+  for(const [k,v] of Object.entries(o)){if(SKIP_KEY.test(k))continue;add(v)}
+  const n=String(o.num||"");parts.push("#"+n,n.replace(/^0+/,""));
+  if(o.date){const d=parseD(o.date);if(!isNaN(d)){parts.push(fmtDate(o.date),pad(d.getDate())+"/"+pad(d.getMonth()+1),d.getDate()+"/"+(d.getMonth()+1),dayName(o.date))}}
+  parts.push((o.first||"")+" "+(o.last||""),(o.street||"")+" "+(o.houseNo||""));
+  const drv=users.get(o.assigneeId);if(drv)parts.push(fullName(drv));
+  try{parts.push(statusOf(o).l)}catch(e){}
+  parts.push(searchTag(o));
+  const ph=(o.phones||[]).map(phoneDigits).filter(Boolean);
+  return {txt:" "+normTxt(parts.join(" | "))+" ",ph,first:normTxt(o.first),last:normTxt(o.last),num:n.replace(/^0+/,"")};
+}
+/* מחזיר את ההזמנות שמתאימות לחיפוש, הכי רלוונטיות קודם. כל מילה בחיפוש חייבת להופיע */
+function searchOrders(q,list){
+  q=String(q||"").replace(/\+?\d[\d\s().-]{5,}\d/g,m=>m.replace(/\D/g,""));
+  const toks=normTxt(q).split(" ").filter(Boolean);if(!toks.length)return [];
+  const today=parseD(todayS()).getTime(),res=[];
+  for(const o of list){
+    const h=orderHay(o);let score=0,ok=true;
+    for(const t of toks){
+      const dig=t.replace(/\D/g,"");const isNum=dig.length===t.length;
+      if(isNum&&t.replace(/^0+/,"")===h.num&&t.length<=5){score+=1000;continue}
+      if(isNum&&dig.length>=3){const pd=phoneDigits(dig);if(h.ph.some(p=>p.includes(pd)||p.includes(dig))){score+=500;continue}}
+      const i=h.txt.indexOf(t);if(i<0){ok=false;break}
+      score+=(h.first.startsWith(t)||h.last.startsWith(t))?60:h.txt.indexOf(" "+t)>=0?20:5;
+    }
+    if(!ok)continue;
+    const d=parseD(o.date).getTime();
+    res.push({o,score,dist:isNaN(d)?1e15:Math.abs(d-today),open:!isCancelled(o)&&!isClosed(o)});
+  }
+  return res.sort((a,b)=>b.score-a.score||(b.open-a.open)||a.dist-b.dist||(+b.o.num||0)-(+a.o.num||0)).map(x=>x.o);
+}
+let searchQ="";
+const SEARCH_MAX=60;
+function openSearch(){
+  if(!me||!ready())return;
+  openModal(`${xBtn}<h2 style="margin:0 0 10px">חיפוש הזמנה</h2>
+   <div class="field"><label for="sq">שם, טלפון, מספר הזמנה, כתובת, תאריך או כל פרט אחר</label><input id="sq" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(searchQ)}" placeholder="למשל: כהן, 052-1234567, 17, רעננה הרצל"></div>
+   <div id="sres" class="sres" aria-live="polite"></div>`,m=>{
+    m.firstElementChild.classList.add("sov");m.querySelector(".modal").classList.add("smod");
+    m.querySelector("[data-x]").onclick=closeModal;
+    const inp=$("sq"),box=$("sres");let tm=null,shown=[];
+    const draw=()=>{
+      searchQ=inp.value;
+      if(!normTxt(searchQ)){shown=[];box.innerHTML=`<div class="smut" style="padding:10px 2px">החיפוש עובר על כל ההזמנות, גם סגורות ומבוטלות.</div>`;return}
+      const all=searchOrders(searchQ,[...orders.values()]);shown=all.slice(0,SEARCH_MAX);
+      if(!all.length){box.innerHTML=`<div class="empty">לא נמצאה הזמנה. אפשר לנסות מילה אחרת או חלק מהמספר.</div>`;return}
+      box.innerHTML=`<div class="smut" style="margin:6px 2px">${all.length===1?"נמצאה הזמנה אחת":"נמצאו "+all.length+" הזמנות"}${all.length>SEARCH_MAX?`, מוצגות ${SEARCH_MAX} הראשונות. אפשר להוסיף מילה כדי לצמצם.`:""}</div>`+shown.map(o=>{
+        const tag=searchTag(o),ph=(o.phones||[]).filter(Boolean).slice(0,2).join(" · "),drv=users.get(o.assigneeId);
+        return `<button type="button" class="srow${tag?" sclosed":""}" data-sopen="${esc(o.id)}"><span class="sr1"><b>#${esc(o.num)}</b><span>${esc(dayName(o.date)||"")} ${esc(fmtDate(o.date))}${o.window?` · <span style="direction:ltr;unicode-bidi:isolate">${esc(o.window)}</span>`:""}</span></span>
+          <span class="sr2">${esc(((o.first||"")+" "+(o.last||"")).trim()||"ללא שם")}</span>
+          <span class="sr3">${esc(addrOf(o))}${ph?` · <span style="direction:ltr;unicode-bidi:isolate">${esc(ph)}</span>`:""}</span>
+          <span class="sr4"><span class="stbadge st-${esc(statusOf(o).k)}">${esc(statusOf(o).l)}</span>${tag?`<span class="stag">${esc(tag)}</span>`:""}${drv?`<span class="smut">${esc(fullName(drv))}</span>`:""}</span></button>`}).join("");
+    };
+    inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(draw,120)};
+    inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(tm);draw();if(shown.length)openFromSearch(shown[0].id)}};
+    box.onclick=e=>{const b=e.target.closest("[data-sopen]");if(b)openFromSearch(b.dataset.sopen)};
+    draw();setTimeout(()=>{inp.focus();inp.select()},30);
+  });
+}
+function openFromSearch(id){closeModal();openDetail(id)}
+document.addEventListener("click",e=>{if(e.target.closest("#searchBtn"))openSearch()});
+document.addEventListener("keydown",e=>{
+  if(!me||!ready()||$("modal").innerHTML)return;
+  const tg=e.target,typing=tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable);
+  if(((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K"||e.key==="ל"))||(!typing&&e.key==="/")){e.preventDefault();openSearch()}
+});
+
+/* ---- יישובים ורחובות: הרשימה הרשמית של המדינה (data.gov.il), נשמרת במכשיר ---- */
+const GOV_API="https://data.gov.il/api/3/action/datastore_search";
+const GOV_LOC="5c78e9fa-c2e2-4771-93ff-7f400a12f7ba",GOV_ST="9ad3862c-8391-4b2f-84a4-2d4c68625f4b";
+const PL_DAYS=30;
+const Places={loc:null,locP:null,st:new Map(),stP:new Map()};
+function plGet(k){try{const x=JSON.parse(ls(k)||"null");if(x&&x.t&&Date.now()-x.t<PL_DAYS*864e5)return x.v}catch(e){}return null}
+function plSet(k,v){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),v}))}catch(e){}}
+async function govFetch(params){
+  const u=GOV_API+"?"+new URLSearchParams(params).toString();
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
+  try{const r=await fetch(u,{signal:ac.signal,credentials:"omit"});if(!r.ok)throw new Error("http "+r.status);const j=await r.json();if(!j||!j.success)throw new Error("api");return j.result.records||[]}
+  finally{clearTimeout(tm)}
+}
+const cleanName=s=>String(s||"").replace(/\s+/g," ").trim();
+function loadLocalities(){
+  if(Places.loc)return Promise.resolve(Places.loc);
+  const c=plGet("pl_loc_v1");if(c){Places.loc=c;return Promise.resolve(c)}
+  if(!Places.locP)Places.locP=govFetch({resource_id:GOV_LOC,limit:"5000",fields:"סמל_ישוב,שם_ישוב"}).then(rs=>{
+    const v=rs.map(r=>[cleanName(r["שם_ישוב"]),r["סמל_ישוב"]]).filter(x=>x[0]&&x[0]!=="לא רשום"&&+x[1]>0);
+    Places.loc=v;plSet("pl_loc_v1",v);return v}).catch(()=>{Places.locP=null;return null});
+  return Places.locP;
+}
+/* מוצא את היישוב ברשימה הרשמית גם כשבמחירון כתוב קצת אחרת (קרית/קריית, "תל אביב" מול "תל אביב - יפו") */
+function govCity(name){
+  const k=normKey(name);if(!k||!Places.loc)return null;
+  return Places.loc.find(x=>normKey(x[0])===k)||Places.loc.find(x=>normKey(String(x[0]).split(/\s+-\s+/)[0])===k)||null;
+}
+function loadStreets(cityName){
+  const g=govCity(cityName);if(!g)return Promise.resolve(null);
+  const code=g[1];
+  if(Places.st.has(code))return Promise.resolve(Places.st.get(code));
+  const c=plGet("pl_st_"+code);if(c){Places.st.set(code,c);return Promise.resolve(c)}
+  if(!Places.stP.has(code))Places.stP.set(code,govFetch({resource_id:GOV_ST,limit:"5000",fields:"שם_רחוב",filters:JSON.stringify({"סמל_ישוב":code})}).then(rs=>{
+    const gk=normKey(g[0]);
+    const v=[...new Set(rs.map(r=>cleanName(r["שם_רחוב"])).filter(s=>s&&normKey(s)!==gk))];
+    Places.st.set(code,v);plSet("pl_st_"+code,v);return v}).catch(()=>{Places.stP.delete(code);return null}));
+  return Places.stP.get(code);
+}
+/* רשימת היישובים להצעה: קודם המחירון (בשם שבמחירון), אחר כך יישובים מהזמנות קודמות ומהרשימה הרשמית */
+function cityOptions(){
+  const out=[],seen=new Set();
+  const push=(name,note,prio)=>{name=cleanName(name);const k=normKey(name);if(!k||seen.has(k))return;seen.add(k);out.push({v:name,note,prio})};
+  cities.forEach(c=>{push(c.city,"משלוח "+money(+c.fee||0),0);const g=govCity(c.city);if(g)seen.add(normKey(g[0]))});
+  orders.forEach(o=>{if(o.city)push(o.city,"",1)});
+  (Places.loc||[]).forEach(x=>push(x[0],"",2));
+  return out;
+}
+function streetOptions(cityName,gov){
+  const out=[],seen=new Set(),ck=normKey(cityName);
+  const push=(name,prio)=>{name=cleanName(name);const k=normKey(name);if(!k||seen.has(k))return;seen.add(k);out.push({v:name,note:"",prio})};
+  orders.forEach(o=>{if(o.street&&normKey(o.city)===ck&&!/^\d+$/.test(String(o.street).trim()))push(o.street,0)});
+  (gov||[]).forEach(s=>push(s,1));
+  return out;
+}
+/* דירוג הצעות: מתחיל במה שהוקלד, אחר כך מילה שמתחילה בו, אחר כך מכיל */
+function rankOpts(opts,q,max=8){
+  const t=normTxt(q),tk=t.replace(/ /g,"");if(!t)return opts.filter(o=>o.prio===0).slice(0,max);
+  const r=[];for(const o of opts){const n=normTxt(o.v),nk=n.replace(/ /g,"");let s;
+    if(nk===tk)s=0;else if(nk.startsWith(tk))s=1;else if((" "+n).includes(" "+t))s=2;else if(nk.includes(tk))s=3;else continue;
+    r.push([s,o.prio,n.length,o])}
+  return r.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).slice(0,max).map(x=>x[3]);
+}
+/* רכיב הצעות מתחת לשדה. מקבל פונקציה שמחזירה את האפשרויות (או Promise) */
+function attachAC(inp,getOpts,onPick){
+  if(!inp)return;
+  const field=inp.closest(".field")||inp.parentNode;field.classList.add("acw");
+  const list=document.createElement("div");list.className="acl";list.setAttribute("role","listbox");list.hidden=true;list.id=inp.id+"_ac";field.appendChild(list);
+  inp.setAttribute("autocomplete","off");inp.setAttribute("role","combobox");inp.setAttribute("aria-autocomplete","list");inp.setAttribute("aria-controls",list.id);inp.setAttribute("aria-expanded","false");
+  let items=[],hi=-1,seq=0,picking=false;
+  const close=()=>{list.hidden=true;hi=-1;inp.setAttribute("aria-expanded","false");inp.removeAttribute("aria-activedescendant")};
+  const paint=()=>{list.innerHTML=items.map((o,i)=>`<div class="aci${i===hi?" on":""}" role="option" id="${inp.id}_o${i}" aria-selected="${i===hi}" data-i="${i}"><span>${esc(o.v)}</span>${o.note?`<small>${esc(o.note)}</small>`:""}</div>`).join("");list.hidden=!items.length;inp.setAttribute("aria-expanded",String(!!items.length));if(hi>=0)inp.setAttribute("aria-activedescendant",inp.id+"_o"+hi);else inp.removeAttribute("aria-activedescendant")};
+  const refresh=async()=>{const my=++seq;let opts=getOpts();if(opts&&typeof opts.then==="function")opts=await opts;if(my!==seq||document.activeElement!==inp)return;items=rankOpts(opts||[],inp.value);if(items.length===1&&normKey(items[0].v)===normKey(inp.value))items=[];hi=-1;paint()};
+  const pick=i=>{const o=items[i];if(!o)return;inp.value=o.v;close();picking=true;try{inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}))}finally{picking=false}if(onPick)onPick(o.v)};
+  inp.addEventListener("input",()=>{if(!picking)refresh()});
+  inp.addEventListener("focus",refresh);
+  inp.addEventListener("blur",()=>setTimeout(close,150));
+  inp.addEventListener("keydown",e=>{if(list.hidden)return;
+    if(e.key==="ArrowDown"){e.preventDefault();hi=Math.min(items.length-1,hi+1);paint()}
+    else if(e.key==="ArrowUp"){e.preventDefault();hi=Math.max(-1,hi-1);paint()}
+    else if(e.key==="Enter"&&hi>=0){e.preventDefault();pick(hi)}
+    else if(e.key==="Escape"){e.stopPropagation();close()}});
+  list.addEventListener("pointerdown",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();pick(+d.dataset.i)}});
+  return {refresh,close};
+}
+/* מחבר השלמה לשדות עיר ורחוב של טופס. העיר נבחרת קודם, הרחובות לפי העיר */
+function attachPlaces(cityInp,streetInp,hintEl){
+  if(!cityInp)return;
+  loadLocalities();
+  const stCache={};
+  const getStreets=()=>{const c=cityInp.value;const k=normKey(c);if(!k)return [];
+    if(stCache[k])return stCache[k];
+    return loadLocalities().then(()=>loadStreets(c)).then(g=>{const v=streetOptions(c,g);if(g)stCache[k]=v;return v})};
+  attachAC(cityInp,()=>Places.loc?cityOptions():loadLocalities().then(cityOptions),()=>{if(streetInp&&!streetInp.value)setTimeout(()=>streetInp.focus(),0)});
+  if(streetInp)attachAC(streetInp,getStreets);
+  const hint=()=>{if(!hintEl)return;const c=cityInp.value.trim();hintEl.hidden=!c||!!cityRow(c);};
+  cityInp.addEventListener("input",()=>{hint();loadLocalities().then(()=>loadStreets(cityInp.value))});
+  cityInp.addEventListener("change",hint);hint();
+}
+/* כשהטלפון הראשי שייך ללקוח קודם: מציע למלא שם, טלפון משני או כתובת מההזמנות שלו */
+function customerByPhone(p){
+  const d=ilPhone(p);if(!d)return null;
+  const hits=[...orders.values()].filter(o=>(o.phones||[]).some(x=>phoneDigits(x)===d)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)||String(b.date).localeCompare(String(a.date)));
+  if(!hits.length)return null;
+  const names=[],sec=[],addrs=[],sn=new Set(),ss=new Set(),sa=new Set();
+  for(const o of hits){
+    const n=((o.first||"")+" "+(o.last||"")).trim();if(n&&!sn.has(normKey(n))){sn.add(normKey(n));names.push({first:o.first||"",last:o.last||"",l:n})}
+    for(const x of (o.phones||[])){const xd=phoneDigits(x);if(xd&&xd!==d&&!ss.has(xd)){ss.add(xd);sec.push(fmtPhone(x))}}
+    if(o.delivery!=="איסוף עצמי"&&o.city){const a={city:o.city,street:o.street||"",houseNo:o.houseNo||"",building:o.building||"",floor:o.floor||"",apt:o.apt||"",elevator:o.elevator||"",stairs:o.stairs||""};
+      const ak=normKey([a.city,a.street,a.houseNo,a.floor,a.apt].join("|"));if(!sa.has(ak)){sa.add(ak);addrs.push(Object.assign(a,{l:addrOf(Object.assign({delivery:"משלוח"},a))+([a.floor?"קומה "+a.floor:"",a.apt?"דירה "+a.apt:""].filter(Boolean).length?" · "+[a.floor?"קומה "+a.floor:"",a.apt?"דירה "+a.apt:""].filter(Boolean).join(" "):"")}))}}
+  }
+  return {hits,last:hits[0],names:names.slice(0,3),sec:sec.slice(0,3),addrs:addrs.slice(0,3)};
+}
+
 /* ============ login ============ */
 function renderLogin(){
   $("app").innerHTML=`<form class="login" id="lf" autocomplete="off"><h2>כניסה</h2>
@@ -690,10 +901,10 @@ function openOrderForm(id){
   openModal(`${xBtn}<h2>${id?"עריכת הזמנה "+esc(o.num):"הזמנה חדשה"}</h2><form id="of" autocomplete="off"><div class="fg">
     <div class="field"><label for="f_first">שם פרטי</label><input id="f_first" value="${esc(o.first)}" required></div>
     <div class="field"><label for="f_last">שם משפחה</label><input id="f_last" value="${esc(o.last)}" required></div>
-    <div class="full" id="phones"></div>
+    <div class="full" id="phones"></div><div class="full cust" id="custBox" hidden></div>
     <button class="btn sm full" type="button" id="addPhone">+ הוספת טלפון</button>
     <div class="field full"><label>סוג אספקה</label><style>.seg{display:flex;width:100%;position:relative}.seg label{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border:2px solid var(--line);font-weight:800;font-size:16px;cursor:pointer;background:#fff !important;color:#222 !important}.seg label:first-child{border-radius:0 12px 12px 0}.seg label:last-child{border-radius:12px 0 0 12px;border-inline-start-width:0}.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(input:checked){background:#C0392B !important;border-color:#C0392B !important;color:#fff !important}</style><div class="seg" role="radiogroup"><label><input type="radio" name="f_dm" value="משלוח" ${o.delivery!=="איסוף עצמי"?"checked":""}>משלוח</label><label><input type="radio" name="f_dm" value="איסוף עצמי" ${o.delivery==="איסוף עצמי"?"checked":""}>איסוף עצמי</label></div></div>
-    <div class="field"><label for="f_city">עיר</label><input id="f_city" list="cl" value="${esc(o.city)}" required><datalist id="cl">${cities.map(c=>`<option value="${esc(c.city)}">`).join("")}</datalist></div>
+    <div class="field"><label for="f_city">עיר או יישוב</label><input id="f_city" value="${esc(o.city)}" required><div class="fhint" id="f_cityHint" hidden>העיר לא במחירון המשלוחים. אפשר לשמור, ומחיר המשלוח מוזן ידנית.</div></div>
     <div class="field"><label for="f_street">רחוב</label><input id="f_street" value="${esc(o.street)}" required></div>
     <div class="field"><label for="f_houseNo">מספר</label><input id="f_houseNo" value="${esc(o.houseNo)}" required></div>
     <div class="field"><label for="f_building">סוג מבנה</label><select id="f_building"><option value=""></option>${BUILD.map(b=>`<option${b===bsel?" selected":""}>${b}</option>`).join("")}</select></div>
@@ -722,11 +933,34 @@ function openOrderForm(id){
    </div><div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-cancel>ביטול</button></div></form>`,m=>{
     let photo=o.photoUrl||"",dirty=false;
     const phWrap=$("phones");
-    const drawPhones=()=>{phWrap.innerHTML=phones.map((p,i)=>`<div class="field" style="margin-bottom:8px"><label for="ph${i}">${i===0?"טלפון ראשי":i===1?"טלפון משני":"טלפון נוסף"}</label><input id="ph${i}" data-ph="${i}" type="tel" value="${esc(p)}" ${i<2?"required":""}></div>`).join("")};
+    const drawPhones=()=>{phWrap.innerHTML=phones.map((p,i)=>`<div class="field" style="margin-bottom:8px"><label for="ph${i}">${i===0?"טלפון ראשי (מספר ישראלי)":i===1?"טלפון משני":"טלפון נוסף"}</label><input id="ph${i}" data-ph="${i}" type="tel" inputmode="tel" value="${esc(p)}" ${i<2?"required":""}${i===0?' aria-describedby="ph0Hint"':""}>${i===0?`<div class="fhint" id="ph0Hint" hidden></div>`:""}</div>`).join("");checkPh0(false)};
+    /* בדיקת הטלפון הראשי: רק מספר ישראלי תקין. מוצגת הודעה ברורה, והשמירה נחסמת אם הוא שגוי */
+    const checkPh0=final=>{const h=$("ph0Hint"),i0=$("ph0");if(!h||!i0)return;const v=String(phones[0]||"").trim(),okP=ilPhone(v),dl=v.replace(/\D/g,"").length;
+      if(!v||(!okP&&!final&&dl<10)){h.hidden=true;i0.removeAttribute("aria-invalid");return}
+      h.hidden=false;h.className="fhint "+(okP?"ok":"bad");h.textContent=okP?"✓ מספר תקין":PHONE_ERR;if(okP)i0.removeAttribute("aria-invalid");else i0.setAttribute("aria-invalid","true")};
+    /* לקוח קודם עם אותו טלפון ראשי: מציע למלא פרטים (רק בהזמנה חדשה) */
+    let custFor="";const custBox=$("custBox");
+    const showCust=()=>{if(id)return;const d=ilPhone(phones[0]);if(!d){custFor="";custBox.hidden=true;return}if(d===custFor)return;custFor=d;
+      const c=customerByPhone(d);if(!c){custBox.hidden=true;return}
+      const B=(k,i,l)=>`<button class="btn sm" type="button" data-cf="${k}|${i}">${esc(l)}</button>`;
+      custBox.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><b>לקוח קיים: ${c.hits.length===1?"הזמנה קודמת אחת":c.hits.length+" הזמנות קודמות"}, האחרונה #${esc(c.last.num)} מ־${esc(fmtDate(c.last.date))}. מה למלא?</b><button class="ib" type="button" data-cfx aria-label="סגירה" style="width:32px;height:32px;font-size:14px;flex:none">✕</button></div>
+        ${c.names.length?`<div class="row">${c.names.map((n,i)=>B("name",i,"שם: "+n.l)).join("")}</div>`:""}
+        ${c.sec.length?`<div class="row">${c.sec.map((n,i)=>B("sec",i,"טלפון משני: "+n)).join("")}</div>`:""}
+        ${c.addrs.length?`<div class="row">${c.addrs.map((a,i)=>B("addr",i,"כתובת: "+a.l)).join("")}</div>`:""}`;
+      custBox.hidden=false;custBox.dataset.d=d;showCust.c=c};
+    custBox.onclick=e=>{if(e.target.closest("[data-cfx]")){custBox.hidden=true;return}const b=e.target.closest("[data-cf]");const c=showCust.c;if(!b||!c)return;const [k,i]=b.dataset.cf.split("|");
+      if(k==="name"){const n=c.names[+i];$("f_first").value=n.first;$("f_last").value=n.last}
+      if(k==="sec"){phones[1]=c.sec[+i];drawPhones()}
+      if(k==="addr"){const a=c.addrs[+i];const dm=document.querySelector('input[name="f_dm"][value="משלוח"]');if(dm)dm.checked=true;
+        $("f_city").value=a.city;$("f_street").value=a.street;$("f_houseNo").value=a.houseNo;
+        const bs=BUILD.includes(a.building)||!a.building?a.building:"אחר";$("f_building").value=bs;$("f_bOther").value=bs==="אחר"?a.building:"";
+        $("f_floor").value=a.floor;$("f_apt").value=a.apt;$("f_elevator").value=a.elevator;$("f_stairs").value=a.stairs}
+      b.disabled=true;b.textContent="✓ "+b.textContent;dirty=true;sync();$("f_city").dispatchEvent(new Event("change"))};
     drawPhones();
-    phWrap.oninput=e=>{if(e.target.dataset.ph!=null)phones[+e.target.dataset.ph]=e.target.value};
-    phWrap.addEventListener("focusout",e=>{if(e.target.dataset.ph!=null){const i=+e.target.dataset.ph;phones[i]=fmtPhone(e.target.value);e.target.value=phones[i]}});
+    phWrap.oninput=e=>{if(e.target.dataset.ph!=null){const i=+e.target.dataset.ph;phones[i]=e.target.value;if(i===0){checkPh0(false);showCust()}}};
+    phWrap.addEventListener("focusout",e=>{if(e.target.dataset.ph!=null){const i=+e.target.dataset.ph,d=ilPhone(e.target.value);phones[i]=d?fmtPhone(d):fmtPhone(e.target.value);e.target.value=phones[i];if(i===0){checkPh0(true);showCust()}}});
     $("addPhone").onclick=()=>{phones.push("");drawPhones();phWrap.querySelector(`[data-ph="${phones.length-1}"]`).focus()};
+    attachPlaces($("f_city"),$("f_street"),$("f_cityHint"));
     const sync=()=>{
       const b=$("f_building").value;
       $("bOther").hidden=b!=="אחר";$("bFields").hidden=!["בניין","בית כנסת","אולם","בית פרטי"].includes(b);
@@ -754,6 +988,7 @@ function openOrderForm(id){
       const v=k=>$("f_"+k).value.trim();
       const ph=phones.map(p=>String(p).trim()).filter(Boolean);
       if(ph.length<2){toast("חובה טלפון ראשי וטלפון משני",true);return}
+      {const d0=ilPhone(ph[0]);if(!d0){checkPh0(true);toast(PHONE_ERR,true);const i0=$("ph0");if(i0)i0.focus();return}ph[0]=fmtPhone(d0)}
       if(!isPick()&&HALLS.includes(v("building"))&&v("floor")!==""){const fl=parseInt(v("floor"),10);if(isNaN(fl)||fl<-3||fl>4){toast("באולם או בבית כנסת הקומה חייבת להיות בין -3 ל-4",true);return}}
       const b=v("building")==="אחר"?(v("bOther")||"אחר"):v("building");
       const rec={first:v("first"),last:v("last"),phones:ph,city:v("city"),street:v("street"),houseNo:v("houseNo"),building:b,
@@ -916,7 +1151,7 @@ function openAddrEdit(o){
    ${conv?`<div class="c-sub" style="margin-bottom:8px">ההזמנה תעבור מאיסוף עצמי למשלוח. דמי המשלוח מתווספים לפי העיר.</div>`:""}
    <form id="af" autocomplete="off"><div class="fg">
     ${phones.map((p,i)=>`<div class="field"><label for="a_ph${i}">${i===0?"טלפון ראשי":i===1?"טלפון משני":"טלפון נוסף"}</label><input id="a_ph${i}" data-aph type="tel" value="${esc(p)}"></div>`).join("")}
-    <div class="field"><label for="a_city">עיר</label><input id="a_city" list="acl" value="${esc(o.city)}" required><datalist id="acl">${cities.map(c=>`<option value="${esc(c.city)}">`).join("")}</datalist></div>
+    <div class="field"><label for="a_city">עיר או יישוב</label><input id="a_city" value="${esc(o.city)}" required><div class="fhint" id="a_cityHint" hidden>העיר לא במחירון המשלוחים. מחיר המשלוח יתומחר ידנית במשרד.</div></div>
     <div class="field"><label for="a_street">רחוב</label><input id="a_street" value="${esc(o.street)}" required></div>
     <div class="field"><label for="a_houseNo">מספר</label><input id="a_houseNo" value="${esc(o.houseNo)}" required></div>
     <div class="field"><label for="a_building">סוג מבנה</label><select id="a_building"><option value=""></option>${BUILD.map(b=>`<option${b===bsel?" selected":""}>${b}</option>`).join("")}</select></div>
@@ -930,12 +1165,15 @@ function openAddrEdit(o){
     m.querySelector("[data-x]").onclick=back;
     m.querySelector("[data-cancel]").onclick=back;
     const syncB=()=>{$("a_bOtherF").hidden=$("a_building").value!=="אחר"};$("a_building").onchange=syncB;syncB();
-    m.querySelectorAll("[data-aph]").forEach(i=>i.addEventListener("focusout",()=>{i.value=fmtPhone(i.value)}));
+    m.querySelectorAll("[data-aph]").forEach(i=>i.addEventListener("focusout",()=>{const d=ilPhone(i.value);i.value=d?fmtPhone(d):fmtPhone(i.value)}));
+    attachPlaces($("a_city"),$("a_street"),$("a_cityHint"));
     $("af").onsubmit=async ev=>{
       ev.preventDefault();
       const v=k=>$("a_"+k).value.trim();
       const ph=[...m.querySelectorAll("[data-aph]")].map(i=>i.value.trim()).filter(Boolean);
       if(!ph.length){toast("חובה לפחות טלפון אחד",true);return}
+      /* הטלפון הראשי חייב להיות ישראלי תקין. בודקים רק כשהוא השתנה, כדי לא לחסום עריכת כתובת בהזמנה ישנה */
+      if(phoneDigits(ph[0])!==phoneDigits((o.phones||[]).filter(Boolean)[0])){const d0=ilPhone(ph[0]);if(!d0){toast(PHONE_ERR,true);const i0=m.querySelector("[data-aph]");if(i0)i0.focus();return}ph[0]=fmtPhone(d0)}
       if(!v("city")||!v("street")||!v("houseNo")){toast("חסרים עיר, רחוב או מספר בית",true);return}
       const b=v("building")==="אחר"?(v("bOther")||"אחר"):v("building");
       if(HALLS.includes(b)&&v("floor")!==""){const fl=parseInt(v("floor"),10);if(isNaN(fl)||fl<-3||fl>4){toast("באולם או בבית כנסת הקומה חייבת להיות בין -3 ל-4",true);return}}
