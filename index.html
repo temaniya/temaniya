@@ -1182,7 +1182,12 @@ async function undoStep(o){
   const s=undoInfo(o);if(!s)return;
   if(!(await confirmDlg(`לבטל את השלב האחרון בהזמנה ${o.num}: ${s.l}?`,{ok:"בטל שלב",cancel:"השאר"})))return;
   let patch;
-  if(s.k==="pay")patch=c=>{const p=(c.payments||[]).slice(),last=p[p.length-1];if(!last||(+last.at||0)!==s.at)return null;p.pop();return {payments:p}};
+  if(s.k==="pay"){
+    const p=trk(o.id).payments||[],last=p[p.length-1];
+    if(!last||(+last.at||0)!==s.at)return;
+    try{await db.removePayment(o.id,last)}catch(e){toast("הביטול לא נשמר: "+((e&&e.message)||"שגיאה"),true);return}
+    patch=()=>null;
+  }
   else if(s.k==="returned")patch=()=>({returnedAt:null,returnChecks:null,returnMissing:null,returnedBy:null,noEquip:null});
   else if(s.k==="arrived")patch=c=>Object.assign({arrivedAt:null},c.noEquipAuto?CLR_NEQ:{});
   else if(s.k==="left")patch=()=>({leftAt:null,leftDriverId:null});
@@ -1367,7 +1372,7 @@ function payDlg(o){
     if(!(amt>0)||!m){toast("חסר סכום או אופן תשלום",true);return}
     if(Math.abs(amt-rem)>0.5&&!(await confirmDlg("הסכום ששולם ("+money(amt)+") שונה מהסכום לתשלום ("+money(rem)+"). האם לאשר?",{ok:"אישור",cancel:"חזרה לתיקון"})))return;
     d.remove();
-    await updTrack(o.id,c=>({payments:(c.payments||[]).concat([{amt,method:m,at:Date.now(),by:me.id}])}));
+    try{await db.addPayment(o.id,{id:newId(),amt,method:m,at:Date.now(),by:me.id})}catch(e){toast("התשלום לא נשמר: "+((e&&e.message)||"שגיאה"),true);return}
     notify(`שולם ${money(amt)} עבור הזמנה מספר ${o.num} ב${m}`,{orderId:o.id});
     if(detailId===o.id)drawDetail();
     afterProgress(o);
@@ -1800,6 +1805,14 @@ function makeDb(c,hooks={}){
   function applyOp(op,map){
     const id=opId(op);
     if(op.t==="set")map.set(id,clone(op.data));
+    else if(op.t==="rpc"&&(op.append||op.remove)){
+      /* תשלום: מוסיפים או מסירים פריט אחד ברשימה, בלי לדרוס תשלומים שאחרים רשמו */
+      const cur=map.get(id)||{},key=(op.append||op.remove).key,arr=Array.isArray(cur[key])?cur[key]:[];
+      let next=arr;
+      if(op.append){const it=op.append.item;if(!arr.some(x=>x&&x.id&&x.id===it.id))next=arr.concat([clone(it)])}
+      else next=arr.filter(x=>!(x&&(op.remove.id?x.id===op.remove.id:(+x.at||0)===op.remove.at)));
+      if(next!==arr||!map.has(id))map.set(id,Object.assign({},cur,{[key]:next}));
+    }
     else if(op.t==="update"||op.t==="rpc"){if(map.has(id))map.set(id,Object.assign({},map.get(id),clone(op.patch)))}
     else if(op.t==="delete")map.delete(id);
   }
@@ -1958,6 +1971,9 @@ function makeDb(c,hooks={}){
   }
   /* עדכון נהג דרך הפונקציה בשרת, גם הוא נכנס לתור כשאין קליטה */
   const driverUpdateOrder=(orderId,patch)=>write({t:"rpc",fn:"driver_update_order",args:{p_order_id:orderId,p_patch:clone(patch)},coll:"orders",id:orderId,patch:clone(patch)});
+  /* תשלום נוסף או מוסר בשרת כפריט בודד. לכל תשלום יש מזהה, כך ששליחה חוזרת אחרי חזרת קליטה לא יוצרת כפילות */
+  const addPayment=(orderId,pay)=>write({t:"rpc",fn:"track_add_payment",args:{p_order_id:orderId,p_payment:clone(pay)},coll:"track",id:orderId,append:{key:"payments",item:clone(pay)}});
+  const removePayment=(orderId,pay)=>write({t:"rpc",fn:"track_remove_payment",args:{p_order_id:orderId,p_payment_id:pay.id||null,p_at:+pay.at||0},coll:"track",id:orderId,remove:{key:"payments",id:pay.id||null,at:+pay.at||0}});
   /* תמונה או סרטון: בלי קליטה הקובץ נשמר במכשיר ועולה כשהחיבור חוזר. הכתובת שלו ידועה מראש */
   async function upload(file){
     const ext=((file.name||"").split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"bin";
@@ -1979,7 +1995,7 @@ function makeDb(c,hooks={}){
   }
   setInterval(()=>{if(outbox.length)flush()},20000);
   setTimeout(ui,0);if(outbox.length)flushSoon(1500);
-  return {doc:docRef,collection:colRef,resync,flush,driverUpdateOrder,upload,clearLocal,pending:()=>outbox.length,isNetErr:netErr};
+  return {doc:docRef,collection:colRef,resync,flush,driverUpdateOrder,addPayment,removePayment,upload,clearLocal,pending:()=>outbox.length,isNetErr:netErr};
 }
 function makeAssets(c){return {upload:file=>db.upload(file)}}
 async function sbCreateUser(pin){
