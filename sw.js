@@ -1,7 +1,7 @@
 // Service worker: שומר את קבצי האפליקציה ואת ספריית החיבור, כדי שהאפליקציה תיפתח גם בלי קליטה.
 // כל טעינה מנסה קודם רשת טרייה. אם הרשת איטית (מעבר בין וויפי לסלולר) או לא קיימת, מוצג העותק השמור אחרי 4 שניות לכל היותר.
-const V = "tmn-v3";
-const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icon-192.png"];
+const V = "tmn-v4";
+const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icon-192.png", "./logo.png"];
 const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => Promise.all([c.addAll(SHELL).catch(() => {}), c.add(LIB).catch(() => {})])));
