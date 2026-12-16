@@ -1817,7 +1817,7 @@ function renderKitchen(){
   const card=o=>{const t=trk(o.id),s=st(o),drv=users.get(o.assigneeId),d=downTimes(o),lv=lateLvl(o),ch=changedKeys(o),its=prepItems(o).filter(i=>i.st==="kitchen"),fl=foodLines(o).slice(1).filter(l=>!l.startsWith("אריזה"));
     return `<div class="cube pcard lt-${lv||"n"}" data-open="${esc(o.id)}"><div class="c1"><span>#${esc(o.num)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
     <div class="c-big">${esc(o.type)} · ${esc(o.qty)} מנות</div>
-    ${d?`<div class="c-sub"><b>לרדת למסדרון עד ${hm(d.target)}</b> · אחרון ${hm(d.last)}${lv&&lv!=="g"?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
+    ${d?`<div class="c-sub"><b>לרדת למסדרון עד ${hm(d.last)}</b>${lv&&lv!=="g"?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
     ${whiteRice(o)?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}
     ${o.packaging?`<div style="display:flex;align-items:center;gap:6px;font-weight:800;color:${packCol(o.packaging)}">${packIcon(o.packaging,22)}${esc(o.packaging)}</div>`:""}
     ${ch.size?`<span class="flag">שונתה אחרי שההכנה התחילה: ${esc([...ch].map(k=>keyLbl(o,k)).join(", "))}</span>`:""}
@@ -1895,7 +1895,8 @@ const T_MEAT=[[99,5,1,1],[149,10,1,1],[199,15,2,2],[249,25,2,2]];
 /* חד פעמי למרקים: עד מנות ואז לפי DISP_LBL */
 const T_DISP=[[10,15,20,50,50,5,5,5,5,15],[25,30,30,50,50,10,10,10,5,30],[30,35,50,50,50,15,15,15,10,35],[40,45,50,50,50,20,20,20,10,45],[50,55,100,50,50,20,20,20,10,55],[55,60,100,50,50,20,20,20,15,60],[60,80,100,50,50,25,25,25,15,65],[70,80,100,50,50,25,25,25,15,75],[80,100,100,50,50,30,30,30,15,100],[90,100,150,50,50,35,35,35,20,100],[100,120,150,50,100,40,40,40,20,110],[110,120,150,50,100,40,40,40,25,120],[120,140,150,50,100,45,45,45,25,130],[130,140,150,50,100,50,50,50,25,140],[140,160,200,50,100,50,50,50,25,150],[150,160,200,50,150,55,55,55,30,160],[160,180,200,100,150,60,60,60,30,170],[170,180,200,100,150,60,60,60,35,180],[180,200,200,100,150,65,65,65,35,190],[190,220,250,100,150,70,70,70,35,200],[200,220,250,100,150,70,70,70,35,220],[210,240,250,100,150,75,75,75,40,230],[220,240,250,100,200,80,80,80,40,240],[230,260,250,100,200,80,80,80,40,250],[240,260,300,100,200,85,85,85,45,260],[250,280,300,100,200,90,90,90,50,280],[300,340,350,100,250,110,110,110,55,320],[350,380,400,150,250,120,120,120,60,370],[400,440,450,150,300,140,140,140,70,430],[500,560,550,150,300,170,170,170,85,550]];
 const DISP_LBL=["צלחות למרק","כפות","מזלגות","כפיות","צלחות לירקות","צלחות לחילבה","צלחות לסחוג ומלח","צלחות לפיתות","מפיות"];
-const COOL_PER=60,COOL_MAX=540,DOWN_TARGET=120,DOWN_LAST=60;
+/* ירידה למסדרון: שעה לפני תחילת החלון (יחיאל 16/12: "בכל המקומות"). צהוב בשעה שלפני זה */
+const COOL_PER=60,COOL_MAX=540,DOWN_TARGET=60,DOWN_LAST=60,DOWN_WARN=60;
 const tRow=(T,q)=>{q=+q||0;return q>0?(T.find(r=>q<=r[0])||null):null};
 const ST_LBL={kitchen:"מטבח",bakery:"מאפייה",corridor:"מסדרון"};
 const isSoupO=o=>SOUPS.includes(o.type),isMeatO=o=>o.type==="מנות בשריות";
@@ -1964,13 +1965,13 @@ const needsBakery=o=>prepItems(o).some(i=>i.st==="bakery"&&(i.qty||0)>0);
 const bDown=o=>bkDoc(o).downAt||null;
 const allDown=o=>!!kDown(o)&&(!needsBakery(o)||!!bDown(o));
 function downTimes(o){const w=winStart(o.window);return w==null?null:{start:w,target:w-DOWN_TARGET,last:w-DOWN_LAST}}
-/* ירוק: ירד. צהוב: בין שעתיים לשעה לפני. אדום: פחות משעה ועוד לא ירד. עד שייבנו קווי החלוקה, תחילת הקו היא תחילת החלון של ההזמנה */
+/* ירוק: ירד. צהוב: בשעה שלפני זמן הירידה. אדום: עבר זמן הירידה (שעה לפני החלון) ועוד לא ירד. עד שייבנו קווי החלוקה, תחילת הקו היא תחילת החלון של ההזמנה */
 function lateLvl(o){
   if(allDown(o))return "g";const d=downTimes(o);if(!d)return "";
   const td=todayS();if(o.date<td)return "r";if(o.date>td)return "";
-  const n=new Date(),nm=n.getHours()*60+n.getMinutes();return nm>=d.last?"r":nm>=d.target?"y":"";
+  const n=new Date(),nm=n.getHours()*60+n.getMinutes();return nm>=d.last?"r":nm>=d.last-DOWN_WARN?"y":"";
 }
-const LVL_LBL={g:"ירד",y:"בחלון הירידה",r:"מאחר"};
+const LVL_LBL={g:"ירד",y:"עוד פחות משעה",r:"מאחר"};
 const prepOrders=d=>[...orders.values()].filter(o=>!isCancelled(o)&&o.date===d&&stageOf(o)!=="pending").sort((a,b)=>{const x=downTimes(a),y=downTimes(b);return ((x?x.target:9999)-(y?y.target:9999))||defSort(a,b)});
 /* שורות שהשתנו אחרי שהמטבח התחיל */
 function changedKeys(o){
@@ -2001,7 +2002,7 @@ function cartSheet(o){
   const sec=(st,title)=>{const l=its.filter(i=>i.st===st);return l.length?`<h3>${title}</h3><table class="ptb">${l.map(row).join("")}</table>`:""};
   return `<section class="cart"><div class="ch"><b>#${esc(o.num)}</b><span>${esc(dayName(o.date))} ${fmtDate(o.date)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
    <div class="cn">${esc(o.first)} ${esc(o.last)} · ${esc(addrOf(o))}</div>
-   <div>${drv?"נהג: "+esc(fullName(drv))+" · ":""}${d?"לרדת למסדרון עד "+hm(d.target)+" · אחרון "+hm(d.last):""}${kindOf(o)!=="equip"?" · "+esc(kindLbl(o)):""}</div>
+   <div>${drv?"נהג: "+esc(fullName(drv))+" · ":""}${d?"לרדת למסדרון עד "+hm(d.last):""}${kindOf(o)!=="equip"?" · "+esc(kindLbl(o)):""}</div>
    <h3>מהמטבח</h3><table class="ptb"><tr${ch.has("food")?' class="pchg"':""}><td>${box()}</td><td colspan="2">${foodLines(o).map(esc).join("<br>")}${whiteRice(o)?' <b class="rice">אורז לבן</b>':""}</td></tr>${its.filter(i=>i.st==="kitchen").map(row).join("")}</table>
    ${sec("bakery","מהמאפייה")}${sec("corridor","להוסיף במסדרון")}
    ${o.notes?`<h3>הערות</h3><div style="white-space:pre-wrap">${esc(o.notes)}</div>`:""}
@@ -2019,18 +2020,16 @@ function kitchenSummary(list,date){
    <h3>ציוד שיורד מהמטבח</h3><table class="ptb">${Object.entries(eqT).map(([k,e])=>`<tr><td>${esc(k)}</td><td><b>${e.n||""}</b>${e.man?` <small>+ ${e.man} הזמנות שימולאו במשרד</small>`:""}</td></tr>`).join("")||"<tr><td>אין</td></tr>"}</table>
    <h3>לפי שעת ירידה למסדרון</h3>${[...byHour].map(([h,l])=>`<div class="ph"><b style="direction:ltr;display:inline-block">${esc(h)}</b> · ${l.map(o=>"#"+esc(o.num)+" "+esc(o.type)+" "+(+o.qty||0)).join(" · ")}</div>`).join("")}</section>`;
 }
-/* הדפסת המאפייה (יחיאל 16/12): טבלה, עד 10 הזמנות בעמוד, בלי כפתורים. השעה היא שעה לפני תחילת החלון.
-   קו החלוקה: עד שייבנו קווי החלוקה (שלב 9) מוצג שם הנהג של ההזמנה */
+/* הדפסת המאפייה (יחיאל 16/12): טבלה, עד 10 הזמנות בעמוד, בלי כפתורים. שעות האספקה, ו"לרדת עד" שעה לפני תחילת החלון */
 const BK_COLS=[["b_p","פיתות","#1565C0","#fff"],["b_s","סלוף","#B9F6CA","#000"],["b_l","לחוח","#FFEB3B","#000"],["b_r","לחמניות","#D32F2F","#fff"]];
-const bakeLine=o=>{if(o.delivery==="איסוף עצמי")return "איסוף עצמי";const d=users.get(o.assigneeId);return d?fullName(d):"—"};
 function bakerySheet(list,date){
   const qty=(o,k)=>{const it=prepItems(o).find(i=>i.key===k);return it&&it.qty?it.qty:""};
   const tot={};BK_COLS.forEach(([k])=>{tot[k]=list.reduce((a,o)=>a+(+qty(o,k)||0),0)});
   const cl=c=>` style="background:${c[2]};color:${c[3]}"`;
   const pages=[];for(let i=0;i<list.length;i+=10)pages.push(list.slice(i,i+10));if(!pages.length)pages.push([]);
   return `<style>@page{size:A4 landscape;margin:8mm}</style>`+pages.map((pg,pi)=>`<section class="cart bkt"><div class="ch"><b>רשימת מאפייה</b><span>${esc(dayName(date))} ${fmtDate(date)}</span><span>${list.length} הזמנות${pages.length>1?` · עמוד ${pi+1} מתוך ${pages.length}`:""}</span></div>
-   <table class="bkt-t"><thead><tr><th>מספר הזמנה</th><th>תאריך</th><th>קו חלוקה</th><th>לרדת עד</th><th>שם לקוח</th><th>כתובת</th><th>סוג מנות</th><th>מספר מנות</th>${BK_COLS.map(c=>`<th${cl(c)}>${c[1]}</th>`).join("")}</tr></thead>
-   <tbody>${pg.map(o=>{const d=downTimes(o);return `<tr><td><b>${esc(o.num)}</b></td><td>${fmtDate(o.date)}</td><td class="l">${esc(bakeLine(o))}</td><td><b>${d?hm(d.last):""}</b></td><td class="l">${esc(((o.first||"")+" "+(o.last||"")).trim())}</td><td class="l">${esc(addrOf(o))}</td><td class="l">${esc(o.type)}</td><td><b>${esc(o.qty)}</b></td>${BK_COLS.map(c=>`<td class="q"${cl(c)}>${qty(o,c[0])}</td>`).join("")}</tr>`}).join("")||`<tr><td colspan="${8+BK_COLS.length}">אין הזמנות עם לחם ביום הזה</td></tr>`}</tbody>
+   <table class="bkt-t"><thead><tr><th>מספר הזמנה</th><th>תאריך</th><th>שעות</th><th>לרדת עד</th><th>שם לקוח</th><th>כתובת</th><th>סוג מנות</th><th>מספר מנות</th>${BK_COLS.map(c=>`<th${cl(c)}>${c[1]}</th>`).join("")}</tr></thead>
+   <tbody>${pg.map(o=>{const d=downTimes(o);return `<tr><td><b>${esc(o.num)}</b></td><td>${fmtDate(o.date)}</td><td><b style="direction:ltr;display:inline-block">${esc(o.window||"")}</b></td><td><b>${d?hm(d.last):""}</b></td><td class="l">${esc(((o.first||"")+" "+(o.last||"")).trim())}</td><td class="l">${esc(addrOf(o))}</td><td class="l">${esc(o.type)}</td><td><b>${esc(o.qty)}</b></td>${BK_COLS.map(c=>`<td class="q"${cl(c)}>${qty(o,c[0])}</td>`).join("")}</tr>`}).join("")||`<tr><td colspan="${8+BK_COLS.length}">אין הזמנות עם לחם ביום הזה</td></tr>`}</tbody>
    ${pi===pages.length-1&&list.length?`<tfoot><tr><td colspan="8" class="l">סה"כ ליום</td>${BK_COLS.map(c=>`<td class="q"${cl(c)}>${tot[c[0]]||""}</td>`).join("")}</tr></tfoot>`:""}</table></section>`).join("");
 }
 
@@ -2053,7 +2052,7 @@ function renderBakeList(){
    <div class="row noprint" style="margin-top:8px"><button class="btn sm" type="button" data-bkprint>🖨 הדפסת הרשימה</button></div></div>
    ${list.length?`<div class="grid">${list.map(o=>{const b=bkDoc(o),d=downTimes(o),lv=lateLvl(o);
      return `<div class="cube pcard lt-${lv||"n"}" data-open="${esc(o.id)}"><div class="c1"><span>#${esc(o.num)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
-     ${d?`<div class="c-sub"><b>לרדת עד ${hm(d.target)}</b> · אחרון ${hm(d.last)}${lv&&lv!=="g"?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
+     ${d?`<div class="c-sub"><b>לרדת עד ${hm(d.last)}</b>${lv&&lv!=="g"?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
      <div class="c-sub">${esc(o.first)} ${esc(o.last)} · ${esc(o.delivery==="איסוף עצמי"?"איסוף עצמי":(o.city||""))}</div>
      <div class="plist">${prepItems(o).filter(i=>i.st==="bakery"||i.amit).map(i=>`<div><b>${esc(qtyTxt(i))}</b> ${esc(i.label)}</div>`).join("")}</div>
      ${canMark?`<div class="row" style="gap:6px;flex-wrap:nowrap">${[["readyAt","מוכן"],["downAt","ירד למסדרון"]].map(([k,l])=>`<button class="btn ${b[k]?"":"pri"}" type="button" data-bkm="${esc(o.id)}|${k}" ${b[k]?"disabled":""} style="flex:1">${b[k]?"✓ ":""}${l}${b[k]?" "+hhmm(b[k]):""}</button>`).join("")}</div>`:""}</div>`}).join("")}</div>`:`<div class="empty">אין הזמנות עם לחם או מאפים ביום הזה</div>`}`;
@@ -2201,7 +2200,7 @@ function prepDetailHtml(o){
   const grp=st=>{const l=its.filter(i=>i.st===st);return l.length?`<div style="margin-top:6px"><b>${st==="corridor"?"להוסיף במסדרון":"מה"+ST_LBL[st]}:</b>${l.map(line).join("")}</div>`:""};
   const sh=t.eqMissing&&openShort(t);
   return `<div class="sec prep"><h3>רשימת הכנה</h3>
-   ${d&&!isCancelled(o)?`<div>לרדת למסדרון עד <b>${hm(d.target)}</b> · אחרון ${hm(d.last)}${lv?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
+   ${d&&!isCancelled(o)?`<div>לרדת למסדרון עד <b>${hm(d.last)}</b>${lv?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
    <div>מטבח: ${kDown(o)?"ירד":t.readyAt?"מוכן":t.prepStartAt?"בהכנה":"עוד לא התחיל"}${needsBakery(o)?" · מאפייה: "+(bDown(o)?"ירד":bkDoc(o).readyAt?"מוכן":"עוד לא"):""}</div>
    ${grp("kitchen")}${grp("bakery")}${grp("corridor")}
    ${its.some(i=>i.amit)?`<div>לחמניות מעמית: ${o.amitAt?"הוזמנו "+fmtDate(iso(new Date(o.amitAt)))+" "+hhmm(o.amitAt):"<b>עוד לא הוזמנו</b>"}</div>`:""}
@@ -2224,7 +2223,7 @@ function renderPrep(){
     return `<div class="cube pcard lt-${lv||"n"}" data-open="${esc(o.id)}">
      <div class="c1"><span>#${esc(o.num)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
      <div class="c-sub"><b>${esc(o.type)} · ${esc(o.qty)} מנות</b> · ${esc(o.first)} ${esc(o.last)}</div>
-     ${d?`<div>לרדת עד <b>${hm(d.target)}</b> · אחרון ${hm(d.last)}${lv?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
+     ${d?`<div>לרדת עד <b>${hm(d.last)}</b>${lv?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
      <div class="pst"><span>מטבח: <b>${kst(o)}</b></span>${needsBakery(o)?`<span>מאפייה: <b>${bDown(o)?"ירד":bkDoc(o).readyAt?"מוכן":"לא ירד"}</b></span>`:""}<span>העמסה: <b>${t.loadAt?"הועמס":t.loadMiss?"חוסר":t.loadStartAt?"בבדיקה":"—"}</b></span></div>
      ${drv?`<div class="c-sub">נהג: ${esc(fullName(drv))}</div>`:""}
      ${mq.length?`<span class="flag">חסרות כמויות: ${esc(mq.map(i=>i.label).join(", "))}</span>`:""}
@@ -2236,8 +2235,8 @@ function renderPrep(){
       ${t.loadMiss&&!t.loadAt?`<button class="btn sm pri" type="button" data-lmok="${esc(o.id)}">אשר חוסר</button>`:""}
       <button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button></div></div>`};
   $("app").innerHTML=`<div class="bar" style="justify-content:center"><div class="field rdf"><label for="pd">תאריך</label>${dateField("pd",prepDate)}</div></div>
-   <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="chip">${list.length} הזמנות</span><span class="chip lvl-g">${cnt.g} ירדו</span><span class="chip lvl-y">${cnt.y} בחלון הירידה</span><span class="chip lvl-r">${cnt.r} מאחרות</span><button class="btn sm" type="button" data-kcarts="${esc(prepDate)}">🖨 כל דפי העגלה</button></div>
-   <div class="notice" style="font-weight:500">יעד הירידה למסדרון הוא שעתיים לפני תחילת חלון האספקה, והשעה האחרונה היא שעה לפני. עד שייבנו קווי החלוקה, החישוב לפי החלון של כל הזמנה.</div>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="chip">${list.length} הזמנות</span><span class="chip lvl-g">${cnt.g} ירדו</span><span class="chip lvl-y">${cnt.y} עוד פחות משעה</span><span class="chip lvl-r">${cnt.r} מאחרות</span><button class="btn sm" type="button" data-kcarts="${esc(prepDate)}">🖨 כל דפי העגלה</button></div>
+   <div class="notice" style="font-weight:500">הירידה למסדרון היא עד שעה לפני תחילת חלון האספקה. צהוב: נשארה פחות משעה. אדום: עבר הזמן. עד שייבנו קווי החלוקה, החישוב לפי החלון של כל הזמנה.</div>
    ${list.length?`<div class="grid">${list.map(card).join("")}</div>`:`<div class="empty">אין הזמנות מאושרות ביום הזה</div>`}`;
   $("pd").onchange=e=>{prepDate=e.target.value||todayS();render()};
 }
@@ -2250,7 +2249,7 @@ function checkLate(){
     if(o.date===td&&lateLvl(o)==="r"){
       const d=downTimes(o),miss=[];if(!kDown(o))miss.push("kitchen");if(needsBakery(o)&&!bDown(o))miss.push("bakery");
       for(const s of miss){const key="late_"+td+"_"+o.id+"_"+s;if(ls(key))continue;ls(key,"1");
-        notify(`${ordLbl(o)} עוד לא ירדה מה${ST_LBL[s]} למסדרון. השעה האחרונה לירידה: ${hm(d.last)}, האספקה מתחילה ב-${hm(d.start)}`,{roles:["office","admin",s],orderId:o.id,id:key})}
+        notify(`${ordLbl(o)} עוד לא ירדה מה${ST_LBL[s]} למסדרון. השעה לירידה: ${hm(d.last)}, האספקה מתחילה ב-${hm(d.start)}`,{roles:["office","admin",s],orderId:o.id,id:key})}
     }
     if(isStaff()&&(o.date===td||o.date===tm)&&amitNeed(o)){const key="amit_"+o.id;if(!ls(key)){ls(key,"1");
       const n=(prepItems(o).find(i=>i.amit)||{}).qty;notify(`צריך להזמין ${n} לחמניות ממאפיית עמית עבור הזמנה מספר ${o.num} (${dayName(o.date)} ${fmtDate(o.date)}). אחרי ההזמנה מסמנים "הוזמן" בלוח ההכנה`,{roles:["office","admin"],orderId:o.id,id:key})}}
