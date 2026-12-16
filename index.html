@@ -124,6 +124,9 @@ html:not([data-theme=dark]) .tbl,html:not([data-theme=dark]) .tbl td,html:not([d
 .pcard{border-inline-start-width:8px!important}.lt-g{border-inline-start-color:var(--ok)!important}.lt-y{border-inline-start-color:var(--warn)!important}.lt-r{border-inline-start-color:var(--bad)!important}
 .lvl-g{color:var(--ok);font-weight:800}.lvl-y{color:var(--warn);font-weight:800}.lvl-r{color:var(--bad);font-weight:800}
 .plist{font-size:15px;line-height:1.5;text-align:start}.plist .pchg,.prep .pchg{border-radius:4px;padding:0 4px}.pst{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
+.bkt-t{width:100%;border-collapse:collapse;font-size:15px}.bkt-t th,.bkt-t td{border:1.5px solid #000;padding:4px 6px;text-align:center;vertical-align:middle}.bkt-t td.l{text-align:start}.bkt-t .q{font-size:22px;font-weight:800;min-width:58px}.bkt-t tfoot td{font-weight:800}
+.bkpr{display:none}
+@media print{#app.bkl>*:not(.bkpr){display:none!important}#app.bkl>.bkpr{display:block!important}.bkt-t{font-size:13pt}.bkt-t th{font-size:12pt}.bkt-t tbody tr{height:14mm}.bkt-t .q{font-size:20pt}.bkt-t,.bkt-t *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 .ksum>summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44px;display:flex;align-items:center}
 .pdlg{width:min(560px,100%);max-height:90vh;overflow:auto}.pdlg h3{margin:12px 0 4px}.prow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:17px}.prow input[type=checkbox]{width:26px;height:26px;flex:none}
 .pnum{width:84px;min-height:44px;text-align:center;font-size:18px;border:1px solid var(--line);border-radius:8px;flex:none;background:#fff;color:#000}
@@ -565,7 +568,7 @@ function relevantNotifs(){
 const seenKey=()=>"seen_"+(me&&me.id);
 const unreadCount=()=>{const s=+ls(seenKey())||0;return relevantNotifs().filter(n=>n.at>s).length};
 function render(){
-  $("app").classList.remove("bk");
+  $("app").classList.remove("bk","bkl");
   const m=$("me"),nav=$("nav"),app=$("app");
   {const sbt=$("searchBtn");if(sbt)sbt.hidden=!(!dbError&&!needLogin&&ready()&&!blocked&&me)}
   if(dbError){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="notice">${esc(dbError)}</div>`;return}
@@ -2016,11 +2019,19 @@ function kitchenSummary(list,date){
    <h3>ציוד שיורד מהמטבח</h3><table class="ptb">${Object.entries(eqT).map(([k,e])=>`<tr><td>${esc(k)}</td><td><b>${e.n||""}</b>${e.man?` <small>+ ${e.man} הזמנות שימולאו במשרד</small>`:""}</td></tr>`).join("")||"<tr><td>אין</td></tr>"}</table>
    <h3>לפי שעת ירידה למסדרון</h3>${[...byHour].map(([h,l])=>`<div class="ph"><b style="direction:ltr;display:inline-block">${esc(h)}</b> · ${l.map(o=>"#"+esc(o.num)+" "+esc(o.type)+" "+(+o.qty||0)).join(" · ")}</div>`).join("")}</section>`;
 }
+/* הדפסת המאפייה (יחיאל 16/12): טבלה, עד 10 הזמנות בעמוד, בלי כפתורים. השעה היא שעה לפני תחילת החלון.
+   קו החלוקה: עד שייבנו קווי החלוקה (שלב 9) מוצג שם הנהג של ההזמנה */
+const BK_COLS=[["b_p","פיתות","#1565C0","#fff"],["b_s","סלוף","#B9F6CA","#000"],["b_l","לחוח","#FFEB3B","#000"],["b_r","לחמניות","#D32F2F","#fff"]];
+const bakeLine=o=>{if(o.delivery==="איסוף עצמי")return "איסוף עצמי";const d=users.get(o.assigneeId);return d?fullName(d):"—"};
 function bakerySheet(list,date){
-  const T={};list.forEach(o=>prepItems(o).filter(i=>i.st==="bakery"||i.amit).forEach(i=>{T[i.label]=(T[i.label]||0)+(i.qty||0)}));
-  return `<section class="cart"><div class="ch"><b>רשימת מאפייה לפי שעת ירידה</b><span>${esc(dayName(date))} ${fmtDate(date)}</span></div>
-   <table class="ptb">${Object.entries(T).map(([k,n])=>`<tr><td>${esc(k)}</td><td><b>${n}</b></td></tr>`).join("")}</table>
-   ${list.map(o=>{const d=downTimes(o);return `<div class="ph">${box()} <b>#${esc(o.num)}</b> ${d?"עד "+hm(d.target):""} · ${esc(o.first)} ${esc(o.last)} · ${prepItems(o).filter(i=>i.st==="bakery"||i.amit).map(i=>esc(i.label)+" "+(i.qty||0)).join(" · ")}</div>`}).join("")}</section>`;
+  const qty=(o,k)=>{const it=prepItems(o).find(i=>i.key===k);return it&&it.qty?it.qty:""};
+  const tot={};BK_COLS.forEach(([k])=>{tot[k]=list.reduce((a,o)=>a+(+qty(o,k)||0),0)});
+  const cl=c=>` style="background:${c[2]};color:${c[3]}"`;
+  const pages=[];for(let i=0;i<list.length;i+=10)pages.push(list.slice(i,i+10));if(!pages.length)pages.push([]);
+  return `<style>@page{size:A4 landscape;margin:8mm}</style>`+pages.map((pg,pi)=>`<section class="cart bkt"><div class="ch"><b>רשימת מאפייה</b><span>${esc(dayName(date))} ${fmtDate(date)}</span><span>${list.length} הזמנות${pages.length>1?` · עמוד ${pi+1} מתוך ${pages.length}`:""}</span></div>
+   <table class="bkt-t"><thead><tr><th>מספר הזמנה</th><th>תאריך</th><th>קו חלוקה</th><th>לרדת עד</th><th>שם לקוח</th><th>כתובת</th><th>סוג מנות</th><th>מספר מנות</th>${BK_COLS.map(c=>`<th${cl(c)}>${c[1]}</th>`).join("")}</tr></thead>
+   <tbody>${pg.map(o=>{const d=downTimes(o);return `<tr><td><b>${esc(o.num)}</b></td><td>${fmtDate(o.date)}</td><td class="l">${esc(bakeLine(o))}</td><td><b>${d?hm(d.last):""}</b></td><td class="l">${esc(((o.first||"")+" "+(o.last||"")).trim())}</td><td class="l">${esc(addrOf(o))}</td><td class="l">${esc(o.type)}</td><td><b>${esc(o.qty)}</b></td>${BK_COLS.map(c=>`<td class="q"${cl(c)}>${qty(o,c[0])}</td>`).join("")}</tr>`}).join("")||`<tr><td colspan="${8+BK_COLS.length}">אין הזמנות עם לחם ביום הזה</td></tr>`}</tbody>
+   ${pi===pages.length-1&&list.length?`<tfoot><tr><td colspan="8" class="l">סה"כ ליום</td>${BK_COLS.map(c=>`<td class="q"${cl(c)}>${tot[c[0]]||""}</td>`).join("")}</tr></tfoot>`:""}</table></section>`).join("");
 }
 
 /* ---- מסך המאפייה: רשימת ירידה למסדרון עם סימונים ---- */
@@ -2037,7 +2048,8 @@ function renderBakeList(){
   const list=prepOrders(bakeDate).filter(o=>prepItems(o).some(i=>i.st==="bakery"||i.amit));
   const T={};list.forEach(o=>prepItems(o).filter(i=>i.st==="bakery"||i.amit).forEach(i=>{T[i.label]=(T[i.label]||0)+(i.qty||0)}));
   const canMark=isBakery()||isStaff();
-  return `<div class="sec"><h3>סיכום ליום</h3><div class="row" style="gap:8px;flex-wrap:wrap">${Object.entries(T).map(([k,n])=>`<span class="chip" style="font-weight:800">${esc(k)}: ${n}</span>`).join("")||`<span class="c-sub">אין לחם ומאפים ביום הזה</span>`}</div>
+  $("app").classList.add("bkl");
+  return `<div class="bkpr">${bakerySheet(list,bakeDate)}</div><div class="sec"><h3>סיכום ליום</h3><div class="row" style="gap:8px;flex-wrap:wrap">${Object.entries(T).map(([k,n])=>`<span class="chip" style="font-weight:800">${esc(k)}: ${n}</span>`).join("")||`<span class="c-sub">אין לחם ומאפים ביום הזה</span>`}</div>
    <div class="row noprint" style="margin-top:8px"><button class="btn sm" type="button" data-bkprint>🖨 הדפסת הרשימה</button></div></div>
    ${list.length?`<div class="grid">${list.map(o=>{const b=bkDoc(o),d=downTimes(o),lv=lateLvl(o);
      return `<div class="cube pcard lt-${lv||"n"}" data-open="${esc(o.id)}"><div class="c1"><span>#${esc(o.num)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
