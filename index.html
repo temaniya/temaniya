@@ -2367,37 +2367,58 @@ function bindNoteRows(box){
 }
 const noteOn=box=>Object.fromEntries([...box.querySelectorAll(".nr.on")].map(r=>[r.dataset.nk,true]));
 /* כפתורי העמסה: כל פריט שייך לכפתור אחד. כפתור מופיע רק אם יש לו פריטים */
-const LG=[["bake","מאפים"],["kitchen","מהמטבח"],["disp","חד פעמי"],["trays","מגשים"]];
+const LG=[["bake","מאפים"],["kitchen","אוכל חם"],["salad","סלטים"],["disp","חד פעמי"],["trays","מגשים"]];
+/* כפתור האוכל: "אוכל קר" כשהאריזה קר בקרטונים, אחרת "אוכל חם". סלטים במרק: רשימה קבועה */
+const coldO=o=>o.packaging==="קר בקרטונים";
+const lgLbl=(o,k,l)=>k==="kitchen"?(coldO(o)?"אוכל קר":"אוכל חם"):l;
+const SOUP_SAL=["חילבה","סחוג ירוק","סחוג אדום","מלח","ירקות חתוכים","בצל ירוק"];
 const LG_SVG={
   pita:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><ellipse cx="24" cy="26" rx="20" ry="12"/><path d="M10 23c7-5 21-5 28 0"/></svg>`,
   roll:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 34c0-11 8.5-19 19-19s19 8 19 19z"/><path d="M17 19l-3 8M25 16v9M33 19l2 8"/></svg>`,
   kitchen:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20h30v14a6 6 0 0 1-6 6H15a6 6 0 0 1-6-6z"/><path d="M4 20h40M18 14h12M24 9v5"/></svg>`,
+  hot:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 25h30v9a6 6 0 0 1-6 6H15a6 6 0 0 1-6-6z"/><path d="M4 25h40"/><path d="M16 19c-2-3 2-5 0-9M24 19c-2-3 2-5 0-9M32 19c-2-3 2-5 0-9"/></svg>`,
+  cold:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 27h26v7a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6z"/><path d="M3 27h32"/><path d="M38 5v16M31 9l14 8M31 17l14-8"/></svg>`,
+  salad:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 25h38c0 8-8 14-19 14S5 33 5 25z"/><path d="M14 25c0-6 4-10 10-10M24 25c0-7 5-11 11-9M33 25c0-4 2-6 6-7"/></svg>`,
   disp:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="25" r="11"/><circle cx="24" cy="25" r="5"/><path d="M5 9v7a3 3 0 0 0 6 0V9M8 19v21M41 9c-4 3-4 10 0 13v18"/></svg>`,
   trays:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="12" width="38" height="7" rx="2"/><rect x="5" y="22" width="38" height="7" rx="2"/><rect x="5" y="32" width="38" height="7" rx="2"/></svg>`
 };
+/* שורות ההעמסה. אוכל חם או קר: קלקרים וצידניות קודם, אחר כך מה שהלקוח הזמין (בבשרי: בשרים ותוספות מהתפריט), אורז, ובסוף כלי ההגשה.
+   סלטים: בבשרי מה שסומן בתפריט, במרק רשימה קבועה */
 function loadRows(o){
   const g=i=>i.key==="trays"?"trays":i.disp?"disp":(i.st==="bakery"||i.amit)?"bake":"kitchen";
-  return [{key:"food",label:foodLines(o)[0],qty:null,g:"kitchen"}].concat(whiteRice(o)?[{key:"rice",label:"אורז לבן",qty:null,g:"kitchen",hl:true}]:[],prepItems(o).filter(i=>i.qty!==0).map(i=>Object.assign({},i,{g:g(i)})));
+  const P=prepItems(o).filter(i=>i.qty!==0).map(i=>Object.assign({},i,{g:g(i)}));
+  const K=P.filter(i=>i.g==="kitchen"),first=K.filter(i=>i.key==="kalk"||i.key==="cool"),tools=K.filter(i=>i.key!=="kalk"&&i.key!=="cool");
+  const m=o.menu,F=[],S=[],cl=n=>String(n).replace(/\s*\(בתוספת תשלום\)/,"");
+  if(isMeatO(o)&&m){
+    ["meats","sides","firsts","desserts"].forEach(c=>(m[c]||[]).forEach(n=>F.push({key:"f:"+n,label:cl(n),qty:(m.qtys||{})[n]||null,g:"kitchen",hl:n==="אורז לבן"})));
+    if(m.drinks)F.push({key:"f:drinks",label:"שתייה",qty:null,g:"kitchen"});
+    (m.salads||[]).forEach(n=>S.push({key:"s:"+n,label:cl(n),qty:null,g:"salad"}));
+  }
+  if(!F.length&&!(isSoupO(o)&&first.some(i=>i.key==="cool")))F.push({key:"food",label:foodLines(o)[0],qty:null,g:"kitchen"});
+  if(isSoupO(o))SOUP_SAL.forEach(n=>S.push({key:"s:"+n,label:n,qty:null,g:"salad"}));
+  const rice=!(isMeatO(o)&&m)&&o.rice&&o.rice!=="ללא"?[{key:"rice",label:o.rice,qty:null,g:"kitchen",hl:o.rice==="אורז לבן"}]:!(isMeatO(o)&&m)&&whiteRice(o)?[{key:"rice",label:"אורז לבן",qty:null,g:"kitchen",hl:true}]:[];
+  return first.concat(F,rice,tools,S,P.filter(i=>i.g!=="kitchen"));
 }
-function lgIcon(k,rows){
+function lgIcon(k,rows,o){
+  if(k==="kitchen")return o&&coldO(o)?LG_SVG.cold:LG_SVG.hot;
   if(k!=="bake")return LG_SVG[k];
   const p=rows.some(r=>/^b_[lps]$/.test(r.key)),rl=rows.some(r=>r.key==="b_r"||r.label==="לחמניות");
   return (p?LG_SVG.pita:"")+(rl||!p?LG_SVG.roll:"");
 }
 function lgState(o){
   const c=trk(o.id).loadChecks||{},all=loadRows(o);
-  return LG.map(([k,l])=>{const rows=all.filter(r=>r.g===k),ok=rows.filter(r=>c[r.key]===true).length,miss=rows.filter(r=>c[r.key]==="m").length;
+  return LG.map(([k,l0])=>{const l=lgLbl(o,k,l0),rows=all.filter(r=>r.g===k),ok=rows.filter(r=>c[r.key]===true).length,miss=rows.filter(r=>c[r.key]==="m").length;
     return {k,l,rows,ok,miss,full:rows.length>0&&ok+miss===rows.length}}).filter(x=>x.rows.length);
 }
 function loadBtnsHtml(o,act){
-  return `<div class="lgrid">${lgState(o).map(x=>`<button class="lgb${x.full?(x.miss?" miss":" ok"):""}" type="button" data-lg="${x.k}" ${act?"":"disabled"} aria-label="${esc(x.l)}: סומנו ${x.ok} מתוך ${x.rows.length}${x.miss?", חסרים "+x.miss:""}">${lgIcon(x.k,x.rows)}<span>${esc(x.l)}</span><span class="cnt">${x.full&&!x.miss?"✓":x.ok+"/"+x.rows.length}</span></button>`).join("")}</div>`;
+  return `<div class="lgrid">${lgState(o).map(x=>`<button class="lgb${x.full?(x.miss?" miss":" ok"):""}" type="button" data-lg="${x.k}" ${act?"":"disabled"} aria-label="${esc(x.l)}: סומנו ${x.ok} מתוך ${x.rows.length}${x.miss?", חסרים "+x.miss:""}">${lgIcon(x.k,x.rows,o)}<span>${esc(x.l)}</span><span class="cnt">${x.full&&!x.miss?"✓":x.ok+"/"+x.rows.length}</span></button>`).join("")}</div>`;
 }
 /* חלון של כפתור אחד: מסמנים כל שורה. "סיום" עם שורות לא מסומנות = חוסר, אחרי אישור */
 function loadGroupDlg(o,k){
   if(!canAct(o))return;
   const t=trk(o.id),x=lgState(o).find(y=>y.k===k);if(!x||t.loadAt)return;
   const c=t.loadChecks||{},on={};x.rows.forEach(r=>{if(c[r.key]===true)on[r.key]=true});
-  sideDlg(`<h2 style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;display:inline-flex">${lgIcon(k,x.rows)}</span>${esc(x.l)} · ${esc(o.num)}</h2>
+  sideDlg(`<h2 style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;display:inline-flex">${lgIcon(k,x.rows,o)}</span>${esc(x.l)} · ${esc(o.num)}</h2>
    ${noteRows(x.rows,on,r=>`${r.qty!=null?`<span class="nq">${r.qty}</span>`:""}<span class="nt">${r.hl?`<mark class="rice">${esc(r.label)}</mark>`:esc(r.label)}</span>${r.edit?numInp(`data-lq="${esc(r.key)}"`,"",r.qty==null?"כמות":r.qty,"שינוי כמות "+r.label):""}`)}
    <div class="mfoot"><button class="btn pri" type="button" data-ok>סיום</button><button class="btn" type="button" data-no>סגירה</button></div>`,(d,close)=>{
     bindNoteRows(d);
