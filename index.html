@@ -1259,6 +1259,7 @@ function drawDetail(){
    <div class="steps">
      ${S("load",isPickO(o)?"העמסה ללקוח":"התחלתי להעמיס",t.loadAt?(isPickO(o)?"הועמסה ללקוח ":"הועמס ")+hhmm(t.loadAt)+(t.loadMissing&&t.loadMissing.length?" · חסר: "+esc(t.loadMissing.join(", ")):""):t.loadStartAt?"בהעמסה":"",!t.loadStartAt||!!t.loadAt)}
      ${t.loadStartAt&&!t.loadAt?loadBtnsHtml(o,act):""}
+     ${!t.loadAt&&t.loadMiss&&t.loadMiss.length?`<div style="background:#B26A00;color:#fff;border-radius:12px;padding:10px 14px;font-weight:800;font-size:17px">חסר: ${esc((t.loadMissing||[]).join(", "))}<br><small style="font-weight:600">${isStaff()?"אחרי בירור עם הנהג אפשר לאשר, וההזמנה תיפתח להמשך":"המשרד יאשר, ואז אפשר להמשיך"}</small></div>${isStaff()?`<button class="btn pri" type="button" data-lmok="${esc(o.id)}" style="min-height:56px;font-size:18px">✓ אשר חוסר ופתח להמשך</button>`:""}`:""}
      ${isPickO(o)?"":`${S("left",(lockGo?"🔒 ":"")+"יצאתי לדרך",t.leftAt?hhmm(t.leftAt):"",!lockGo)}
      ${S("arrived",(lockGo&&!t.arrivedAt?"🔒 ":"")+"הגעתי ליעד",t.arrivedAt?hhmm(t.arrivedAt):"",!lockGo||!!t.arrivedAt)}`}
      ${S("paid",(lockDrv&&!paid?"🔒 ":"")+"שולם",paid>0?money(paid)+" מתוך "+money(tt.total):"",!lockDrv||paid>0)}
