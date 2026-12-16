@@ -228,6 +228,9 @@ const MENU={
 const SURCH={"בקלה מטוגן":{price:22,unit:"למנה",ql:"מנות",step:1},"פילה מושט מטוגן":{price:22,unit:"למנה",ql:"מנות",step:1},"פילה מושט ברוטב מרוקאי":{price:22,unit:"למנה",ql:"מנות",step:1},"סלמון בחרדל":{price:24,unit:"למנה",ql:"מנות",step:1},"סלמון בפסטו":{price:24,unit:"למנה",ql:"מנות",step:1},"סלמון עשבי תיבול":{price:24,unit:"למנה",ql:"מנות",step:1},"סלמון ברוטב מרוקאי":{price:24,unit:"למנה",ql:"מנות",step:1},"דג נסיכה ברוטב מרוקאי":{price:22,unit:"למנה",ql:"מנות",step:1},"אסאדו":{price:5,unit:"למנה",ql:"מנות",step:1},"סטייק אנטריקוט":{price:20,unit:"למנה",ql:"מנות",step:1},"כבד קצוץ":{price:80,unit:"לק\"ג",ql:"ק\"ג",step:0.5}};
 MENU.desserts.items.filter(x=>x.startsWith("פטיפור")).forEach(n=>{SURCH[n]={price:6,unit:"ליחידה",ql:"יחידות",step:1,noPre:true}});
 const WARE_SURCH={"חד\"פ מהודר":3};const DRINK_PRICE=15;
+/* שתייה לפי סוג וכמות (16/12). שתייה קלה נשארת 15 ₪ למנה כמו קודם (drinks=true), שתייה חריפה בלי מחיר אוטומטי */
+const SOFT_DRINKS=["מים נביעות","קולה","זירו","ספרייט","ספרייט דיאט","פיוז טי","תפוזים","אשכוליות"],HARD_DRINKS=["בירה שחורה","בירה קרלסברג","בירה טובורג"];
+const drinkQ=m=>(m&&m.drinkQ)||{},drinkTxt=m=>Object.entries(drinkQ(m)).map(([n,q])=>n+" "+q).join(", ");
 /* שלב 5: הזמנה חדשה נשמרת עם pv:5 ומחושבת לפי התפריט. הזמנה ישנה נשארת עם המחירים שהיו, כדי שהסכום שלה לא ישתנה */
 const PV=5,pvOf=o=>+((o&&o.pv)||0);
 const SURCH5={"בקלה מטוגן":20,"פילה מושט מטוגן":20,"פילה מושט ברוטב מרוקאי":20,"דג נסיכה ברוטב מרוקאי":20,"סלמון בחרדל":22,"סלמון בפסטו":22,"סלמון עשבי תיבול":22,"סלמון ברוטב מרוקאי":22};
@@ -242,7 +245,9 @@ const wareOf=o=>(o.menu&&o.menu.ware)||o.ware||"";
 const SOUPS=["מרק עוף","מרק בשר"],BREADS=["לחמניות","פיתה תימנית","סלוף","לחוח"];
 function readMenu(){
   const m=Object.fromEntries(Object.keys(MENU).map(k=>[k,[...document.querySelectorAll('[data-m="'+k+'"]:checked')].map(x=>x.value)]));
-  m.ware=document.getElementById("f_ware").value;m.drinks=!!(document.getElementById("f_drinks")||{}).checked;
+  m.ware=(document.querySelector('input[name="f_wareR"]:checked')||{}).value||"";
+  const dq={};document.querySelectorAll("[data-dq]").forEach(i=>{if(+i.value>0)dq[i.dataset.dq]=Math.round(+i.value)});
+  m.drinkQ=dq;m.drinks=SOFT_DRINKS.some(n=>dq[n]>0)||!!(document.getElementById("f_drinksOld")||{}).checked;
   m.qtys={};
   document.querySelectorAll("[data-q]").forEach(i=>{const cb=[...document.querySelectorAll("[data-m]")].find(x=>x.value===i.dataset.q);if(cb&&cb.checked&&+i.value>0)m.qtys[i.dataset.q]=+i.value});
   return m;
@@ -404,8 +409,10 @@ const rollsJoin=o=>{const p=+((o.pastry||{})["לחמנייה"])||0,b=+((o.breads
 const pastryTotal=o=>pastryLines(o).reduce((a,l)=>a+l.cost,0);
 function readPastry(){const r={};document.querySelectorAll("[data-pq]").forEach(i=>{if(+i.value>0)r[i.dataset.pq]=+i.value});return r}
 const PICK_HOURS=Array.from({length:14},(_,i)=>pad(7+i)+":00");
-const isPick=()=>{const r=document.querySelector('input[name="f_kind"]:checked');return !!r&&r.value==="pickup"};
-const formKind=()=>{const r=document.querySelector('input[name="f_kind"]:checked');return r?r.value:"equip"};
+/* טופס ההזמנה (16/12): כפתור משלוח או איסוף עצמי, ואחריו בחירת אריזה. קלקר (או צידנית למרק) = יוצא ציוד שחוזר, קרטון = לא */
+const delOf=()=>{const r=document.querySelector('input[name="f_del"]:checked');return r?r.value:""};
+const isPick=()=>delOf()==="p";
+const PACK_FORM=["חם בקלקר","חם בקרטונים","קר בקרטונים","צידנית למרק"],packRet=p=>p==="חם בקלקר"||p==="צידנית למרק";
 const STAIR_BLDG=["אולם","בית כנסת","בניין"];
 function stairsFee(o){if(!STAIR_BLDG.includes(o.building)||o.elevator!=="אין"||o.stairs==="קרקע")return 0;const f=parseInt(o.floor,10);return isNaN(f)?0:STAIR_FEE*Math.abs(f)}
 function totals(o){
@@ -1011,13 +1018,14 @@ function openOrderForm(id){
   const o=id?orders.get(id):{type:"מרק עוף",building:"",phones:["",""],date:iso(addD(new Date(),2))};
   const phones=(o.phones&&o.phones.length?o.phones.slice():["",""]);while(phones.length<2)phones.push("");
   const bsel=BUILD.includes(o.building)||!o.building?o.building||"":"אחר";
+  const delSel=id?(o.delivery==="איסוף עצמי"?"p":"d"):"",mw=(o.menu&&o.menu.ware)||"",dq0=drinkQ(o.menu),oldDr=!!(o.menu&&o.menu.drinks&&!SOFT_DRINKS.some(n=>dq0[n]>0));
   openModal(`${xBtn}<h2>${id?"עריכת הזמנה "+esc(o.num):"הזמנה חדשה"}</h2><form id="of" autocomplete="off"><div class="fg">
     <div class="field"><label for="f_first">שם פרטי</label><input id="f_first" value="${esc(o.first)}" required></div>
     <div class="field"><label for="f_last">שם משפחה</label><input id="f_last" value="${esc(o.last)}" required></div>
     <div class="full" id="phones"></div><div class="full cust" id="custBox" hidden></div>
     <button class="btn sm full" type="button" id="addPhone">+ הוספת טלפון</button>
-    <div class="field full"><label>סוג הזמנה ואספקה</label><style>.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;position:relative}.seg label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:4px 8px;border:2px solid var(--line);border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;background:#fff !important;color:#222 !important}.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(input:checked){background:#C0392B !important;border-color:#C0392B !important;color:#fff !important}.seg label:has(input:focus-visible){outline:3px solid #1976D2;outline-offset:2px}</style><div class="seg" role="radiogroup" aria-label="סוג הזמנה ואספקה">${KINDS.map(([k,l])=>`<label><input type="radio" name="f_kind" value="${k}" ${kindOf(o)===k?"checked":""}>${l}</label>`).join("")}</div>
-      <label class="chk" id="pickEqF" hidden style="min-height:42px;font-size:15px;gap:8px;margin-top:8px"><input type="checkbox" id="f_pickEq" ${o.pickEquip===false?"":"checked"} style="width:20px;height:20px">יוצא ציוד עם הלקוח (מגשים, צידנית וכו׳, שצריך להחזיר)</label></div>
+    <div class="field full"><label>משלוח או איסוף עצמי</label><style>.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;position:relative}.seg label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:4px 8px;border:2px solid var(--line);border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;background:#fff !important;color:#222 !important}.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(input:checked){background:#C0392B !important;border-color:#C0392B !important;color:#fff !important}.seg label:has(input:focus-visible){outline:3px solid #1976D2;outline-offset:2px}</style><style>.pk{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:10px}.pk label{display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 12px;border:2px solid;border-radius:14px;font-size:17px;font-weight:800;margin:0;cursor:pointer;background:transparent}.pk label:has(input:checked){box-shadow:0 0 0 3px currentColor inset}.pk input{width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none}</style><div class="seg" role="radiogroup" aria-label="משלוח או איסוף עצמי">${[["d","משלוח"],["p","איסוף עצמי"]].map(([k,l])=>`<label><input type="radio" name="f_del" value="${k}" ${delSel===k?"checked":""}>${l}</label>`).join("")}</div>
+      <div id="packF" ${delSel?"":"hidden"}><div class="pk" role="radiogroup" aria-label="אריזה">${PACK_FORM.map(p=>`<label ${p==="צידנית למרק"?'id="packCool"':""} style="color:${packCol(p)};border-color:${packCol(p)}"><input type="radio" name="f_pack" value="${esc(p)}" ${o.packaging===p?"checked":""}>${packIcon(p)}${esc(p)}</label>`).join("")}</div><div class="fhint" id="packHint"></div></div></div>
     <div class="field"><label for="f_city">עיר או יישוב</label><input id="f_city" value="${esc(o.city)}" required><div class="fhint" id="f_cityHint" hidden>העיר לא במחירון המשלוחים. אפשר לשמור, ומחיר המשלוח מוזן ידנית.</div></div>
     <div class="field"><label for="f_street">רחוב</label><input id="f_street" value="${esc(o.street)}" required></div>
     <div class="field"><label for="f_houseNo">מספר</label><input id="f_houseNo" value="${esc(o.houseNo)}" required></div>
@@ -1040,11 +1048,9 @@ function openOrderForm(id){
     <div class="field"><label for="f_tm">מחיר כולל ידני (₪)</label><input id="f_tm" type="number" min="0" value="${esc(o.totalManual)}" placeholder="ריק = חישוב אוטומטי"></div>
     <div class="full" id="calc" style="background:var(--accent-soft);border-radius:10px;padding:8px 12px"></div>
     <div class="full" id="pastryF"><fieldset style="border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 10px"><button type="button" class="btn" id="pastryBtn" aria-expanded="false">🫓 תוספות תימניות</button><span class="c-sub" id="pcount" style="margin-inline-start:8px"></span><div id="mi_pastry" hidden style="margin-top:8px">${PASTRY.map(it=>`<label class="chk" style="min-height:38px;font-size:15px;font-weight:500;gap:8px"><span style="flex:1">${esc(pn(it))} <small>(₪${it.p}${it.dk?", "+it.dk+" ב-₪"+it.dp:""})</small></span><input type="number" min="0" data-pq="${esc(it.n)}" value="${esc((o.pastry||{})[it.n]||"")}" aria-label="כמות ${esc(pn(it))}" style="width:80px;min-height:34px"></label>`).join("")}</div></fieldset></div>
-    <div class="full" id="menuF" hidden>${Object.entries(MENU).map(([k,g])=>`<fieldset style="border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 10px"><legend style="font-weight:800;font-size:14px">${g.label} <span class="c-sub" id="mc_${k}"></span></legend>${(k==="firsts"||k==="desserts")?`<button type="button" class="btn sm" data-tg="${k}" aria-expanded="false" style="margin-bottom:6px">הצג אפשרויות</button>`:""}<div id="mi_${k}" ${(k==="firsts"||k==="desserts")?"hidden":""}>${g.items.map(it=>`<label class="chk" style="min-height:38px;font-size:15px;font-weight:500;gap:8px"><input type="checkbox" data-m="${k}" value="${esc(it)}" ${((o.menu||{})[k]||[]).includes(it)?"checked":""} style="width:20px;height:20px">${esc(it)}${SURCH[it]?` <small>(+₪${surchP(it,id?pvOf(o):PV)} ${SURCH[it].unit})</small>`:""}${(SURCH[it]||k==="meats")?`<input type="number" min="0" step="${SURCH[it]?SURCH[it].step:1}" data-q="${esc(it)}" value="${esc((((o.menu||{}).qtys)||{})[it]||"")}" placeholder="${SURCH[it]?SURCH[it].ql:"כמות (אופציונלי)"}" aria-label="כמות ${esc(it)}" style="width:80px;min-height:34px;margin-inline-start:auto" hidden>`:""}</label>`).join("")}</div></fieldset>`).join("")}
-      <label class="chk" style="min-height:42px;font-size:15px;gap:8px"><input type="checkbox" id="f_drinks" ${(o.menu||{}).drinks?"checked":""}>שתייה (+₪15 למנה)</label>
+    <div class="full" id="menuF" hidden><style>.catf{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 10px}.catb{width:100%;display:flex;align-items:center;gap:8px;min-height:48px;font-size:17px;font-weight:800}</style>${["salads","firsts","sides","meats"].map(k=>[k,MENU[k]]).map(([k,g])=>`<fieldset class="catf"><button type="button" class="btn catb" data-cat="${k}" aria-expanded="false"><span>${g.label}</span><span class="c-sub" id="mc_${k}" style="margin-inline-start:auto"></span><span aria-hidden="true">▾</span></button><div id="mi_${k}" hidden style="margin-top:8px">${g.items.map(it=>`<label class="chk" style="min-height:38px;font-size:15px;font-weight:500;gap:8px"><input type="checkbox" data-m="${k}" value="${esc(it)}" ${((o.menu||{})[k]||[]).includes(it)?"checked":""} style="width:20px;height:20px">${esc(it)}${SURCH[it]?` <small>(+₪${surchP(it,id?pvOf(o):PV)} ${SURCH[it].unit})</small>`:""}${(SURCH[it]||k==="meats")?`<input type="number" min="0" step="${SURCH[it]?SURCH[it].step:1}" data-q="${esc(it)}" value="${esc((((o.menu||{}).qtys)||{})[it]||"")}" placeholder="${SURCH[it]?SURCH[it].ql:"כמות (אופציונלי)"}" aria-label="כמות ${esc(it)}" style="width:80px;min-height:34px;margin-inline-start:auto" hidden>`:""}</label>`).join("")}</div></fieldset>`).join("")}<fieldset class="catf"><button type="button" class="btn catb" data-cat="ware" aria-expanded="false"><span>חד פעמי</span><span class="c-sub" id="mc_ware" style="margin-inline-start:auto"></span><span aria-hidden="true">▾</span></button><div id="mi_ware" hidden style="margin-top:8px">${WARES.map(w=>`<label class="chk" style="min-height:42px;font-size:16px;gap:8px"><input type="radio" name="f_wareR" value="${esc(w)}" ${mw===w?"checked":""} style="width:20px;height:20px">${esc(w)}${WARE_SURCH[w]?` <small>(+₪${WARE_SURCH[w]} למנה)</small>`:""}</label>`).join("")}</div></fieldset>${[["desserts",MENU.desserts]].map(([k,g])=>`<fieldset class="catf"><button type="button" class="btn catb" data-cat="${k}" aria-expanded="false"><span>${g.label}</span><span class="c-sub" id="mc_${k}" style="margin-inline-start:auto"></span><span aria-hidden="true">▾</span></button><div id="mi_${k}" hidden style="margin-top:8px">${g.items.map(it=>`<label class="chk" style="min-height:38px;font-size:15px;font-weight:500;gap:8px"><input type="checkbox" data-m="${k}" value="${esc(it)}" ${((o.menu||{})[k]||[]).includes(it)?"checked":""} style="width:20px;height:20px">${esc(it)}${SURCH[it]?` <small>(+₪${surchP(it,id?pvOf(o):PV)} ${SURCH[it].unit})</small>`:""}${(SURCH[it]||k==="meats")?`<input type="number" min="0" step="${SURCH[it]?SURCH[it].step:1}" data-q="${esc(it)}" value="${esc((((o.menu||{}).qtys)||{})[it]||"")}" placeholder="${SURCH[it]?SURCH[it].ql:"כמות (אופציונלי)"}" aria-label="כמות ${esc(it)}" style="width:80px;min-height:34px;margin-inline-start:auto" hidden>`:""}</label>`).join("")}</div></fieldset>`).join("")}<fieldset class="catf"><button type="button" class="btn catb" data-cat="drinks" aria-expanded="false"><span>שתייה</span><span class="c-sub" id="mc_drinks" style="margin-inline-start:auto"></span><span aria-hidden="true">▾</span></button><div id="mi_drinks" hidden style="margin-top:8px"><div class="c-sub" style="margin-bottom:4px">שתייה קלה: ₪${DRINK_PRICE} למנה לכל הסועדים</div>${SOFT_DRINKS.map(n=>`<label class="chk" style="min-height:40px;font-size:15px;font-weight:500;gap:8px"><span style="flex:1">${esc(n)}</span><input type="number" min="0" inputmode="numeric" data-dq="${esc(n)}" value="${esc(dq0[n]||"")}" placeholder="כמות" aria-label="כמות ${esc(n)}" style="width:80px;min-height:34px"></label>`).join("")}${oldDr?`<label class="chk" style="min-height:42px;font-size:15px;gap:8px"><input type="checkbox" id="f_drinksOld" checked>שתייה (+₪${DRINK_PRICE} למנה, בלי פירוט, מהזמנה קודמת)</label>`:""}<button type="button" class="btn" id="hardBtn" aria-expanded="${HARD_DRINKS.some(n=>dq0[n])?"true":"false"}" style="margin-top:8px;width:100%">🍺 שתייה חריפה</button><div id="mi_hard" ${HARD_DRINKS.some(n=>dq0[n])?"":"hidden"} style="margin-top:6px">${HARD_DRINKS.map(n=>`<label class="chk" style="min-height:40px;font-size:15px;font-weight:500;gap:8px"><span style="flex:1">${esc(n)}</span><input type="number" min="0" inputmode="numeric" data-dq="${esc(n)}" value="${esc(dq0[n]||"")}" placeholder="כמות" aria-label="כמות ${esc(n)}" style="width:80px;min-height:34px"></label>`).join("")}<div class="fhint">בלי מחיר אוטומטי: להוסיף במחיר הכולל הידני</div></div></div></fieldset>
       <fieldset style="border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 10px"><legend style="font-weight:800;font-size:14px">לחם, מנה אחת לכל סועד <span class="c-sub" id="brSum"></span></legend><div class="fg">${BREADS.map(b=>`<div class="field"><label for="br_${b}">${b}</label><input id="br_${b}" type="number" min="0" inputmode="numeric" data-br="${b}" value="${esc((o.breads||{})[b]||"")}"></div>`).join("")}</div></fieldset></div>
-    <div class="field" id="wareF"><label for="f_ware">חד פעמי</label><select id="f_ware" data-cur="${esc(wareOf(o))}"></select><div class="fhint" id="f_wareHint" hidden></div></div>
-    <div class="field full"><label>אריזה (חובה)</label><div class="row" style="display:grid;grid-template-columns:auto auto;gap:8px;justify-content:start" role="radiogroup">${PACK.map((p,i)=>`<label class="chip" style="${i===3?"grid-column:1;grid-row:2;":i===2?"grid-column:2;grid-row:2;":i===1?"grid-column:2;grid-row:1;":"grid-column:1;grid-row:1;"}display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-size:17px;font-weight:800;margin:0;border:2px solid ${packCol(p)};color:${packCol(p)}"><input type="radio" name="f_pack" style="width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none" value="${esc(p)}" ${o.packaging===p?"checked":""} required>${packIcon(p)}${esc(p)}</label>`).join("")}</div></div>
+    <div class="field" id="wareF"><label for="f_ware">חד פעמי</label><select id="f_ware"><option value=""></option>${["חד\"פ","ללא חד\"פ"].map(w=>`<option${w===wareOf(o)?" selected":""}>${esc(w)}</option>`).join("")}</select><div class="fhint" id="f_wareHint" hidden></div></div>
     <div class="field"><label for="f_invName">שם לחשבונית</label><input id="f_invName" value="${esc(o.invName)}" placeholder="ריק = שם הלקוח"></div>
     <div class="field"><label for="f_invDetails">מה לפרט בחשבונית</label><input id="f_invDetails" value="${esc(o.invDetails)}"></div>
     <div class="field full"><label for="f_notes">הערות להזמנה</label><textarea id="f_notes" rows="2">${esc(o.notes)}</textarea></div>
@@ -1073,7 +1079,7 @@ function openOrderForm(id){
       if(k==="name"){const n=c.names[+i];$("f_first").value=n.first;$("f_last").value=n.last}
       if(k==="sec"){phones[1]=c.sec[+i];drawPhones()}
       if(k==="inv"){const a=c.invs[+i];$("f_invName").value=a.name;if(a.details)$("f_invDetails").value=a.details}
-      if(k==="addr"){const a=c.addrs[+i];if(isPick()){const dm=document.querySelector('input[name="f_kind"][value="equip"]');if(dm)dm.checked=true}
+      if(k==="addr"){const a=c.addrs[+i];if(isPick()){const dm=document.querySelector('input[name="f_del"][value="d"]');if(dm)dm.checked=true}
         $("f_city").value=a.city;$("f_street").value=a.street;$("f_houseNo").value=a.houseNo;
         const bs=BUILD.includes(a.building)||!a.building?a.building:"אחר";$("f_building").value=bs;$("f_bOther").value=bs==="אחר"?a.building:"";
         $("f_floor").value=a.floor;$("f_apt").value=a.apt;$("f_elevator").value=a.elevator;$("f_stairs").value=a.stairs}
@@ -1094,13 +1100,14 @@ function openOrderForm(id){
       $("priceF").hidden=$("f_type").value!=="שבת חתן";$("evOtherF").hidden=$("f_eventType").value!=="אחר";
       $("menuF").hidden=$("f_type").value!=="מנות בשריות";{const n=Object.keys(readPastry()).length;$("pcount").textContent=n?"נבחרו "+n+" פריטים":""}
       document.querySelectorAll("[data-q]").forEach(i=>{const cb=[...document.querySelectorAll("[data-m]")].find(x=>x.value===i.dataset.q);i.hidden=!(cb&&cb.checked);const sc=SURCH[i.dataset.q];if(sc&&!sc.noPre&&cb&&cb.checked&&!i.value)i.value=sc.step<1?1:($("f_qty").value||"")});
-      for(const [k,g] of Object.entries(MENU)){const n=document.querySelectorAll('[data-m="'+k+'"]:checked').length;const el=$("mc_"+k);el.textContent="נבחרו "+n+(g.hint?" (באתר: "+g.hint+")":"");el.style.color=g.hint&&n>g.hint?"var(--bad)":""}$("riceF").hidden=!["מרק עוף","מרק בשר"].includes($("f_type").value);
-      {const k=formKind();$("pickEqF").hidden=k!=="pickup";
-        const ty=$("f_type").value,ws=$("f_ware"),cur=ws.dataset.cur,meat=ty==="מנות בשריות";
-        let opts=meat?WARES.slice():["חד\"פ","ללא חד\"פ"];if(k==="disposable")opts=opts.filter(x=>x!=="ללא חד\"פ");if(k==="none")opts=["ללא חד\"פ"];
-        const key=opts.join("|");if(ws.dataset.key!==key){const val=opts.includes(ws.value)?ws.value:(opts.includes(cur)?cur:(opts.length===1?opts[0]:""));ws.innerHTML=(opts.length>1?'<option value=""></option>':"")+opts.map(w=>`<option${w===val?" selected":""}>${esc(w)}</option>`).join("");ws.dataset.key=key}
-        ws.disabled=k==="none";ws.required=formPv>=PV&&k!=="none";
-        const wh=$("f_wareHint");wh.hidden=k!=="equip"&&k!=="pickup";wh.textContent="נבחר בנפרד מהציוד. חד פעמי לא חוזר.";wh.className="fhint";
+      for(const [k,g] of Object.entries(MENU)){const n=document.querySelectorAll('[data-m="'+k+'"]:checked').length;const el=$("mc_"+k);el.textContent=n?"נבחרו "+n+(g.hint?" (באתר: "+g.hint+")":""):"";el.style.color=g.hint&&n>g.hint?"var(--bad)":""}
+      {const w=(document.querySelector('input[name="f_wareR"]:checked')||{}).value||"",el=$("mc_ware");el.textContent=w||(formPv>=PV?"חובה לבחור":"");el.style.color=w?"":"var(--bad)";
+        const n=[...document.querySelectorAll("[data-dq]")].filter(i=>+i.value>0).length;$("mc_drinks").textContent=n?"נבחרו "+n:""}$("riceF").hidden=!["מרק עוף","מרק בשר"].includes($("f_type").value);
+      {const dl=delOf(),soup=SOUPS.includes($("f_type").value),cool=document.querySelector('#packCool input');
+        $("packF").hidden=!dl;$("packCool").hidden=!soup;if(!soup&&cool&&cool.checked)cool.checked=false;
+        const pk=(document.querySelector('input[name="f_pack"]:checked')||{}).value||"";
+        $("packHint").textContent=!pk?"בחר אריזה":packRet(pk)?"יוצא ציוד שחוזר. ההזמנה תחכה לאיסוף ציוד.":"לא יוצא ציוד שחוזר. ההזמנה נסגרת בתשלום מלא.";$("packHint").className="fhint"+(pk?"":" bad");
+        $("wareF").hidden=$("f_type").value==="מנות בשריות";
         const q=+$("f_qty").value||0,br=readBreads(),bs=Object.values(br).reduce((a,b)=>a+b,0),el=$("brSum");
         el.textContent=bs?`סה״כ ${bs} מתוך ${q}`:"";el.style.color=bs&&bs!==q?"var(--bad)":""}
       const city=cityRowV($("f_city").value,formPv);$("feeF").hidden=!!city||isPick();
@@ -1110,7 +1117,8 @@ function openOrderForm(id){
     };
     $("of").addEventListener("input",()=>{dirty=true;sync()});$("of").addEventListener("change",sync);sync();
     {const pb=$("pastryBtn");if(pb)pb.onclick=()=>{const bx=$("mi_pastry");bx.hidden=!bx.hidden;pb.setAttribute("aria-expanded",String(!bx.hidden))}}
-    m.querySelectorAll("[data-tg]").forEach(tg=>{tg.onclick=()=>{const bx=$("mi_"+tg.dataset.tg);bx.hidden=!bx.hidden;tg.textContent=bx.hidden?"הצג אפשרויות":"הסתר אפשרויות";tg.setAttribute("aria-expanded",String(!bx.hidden))}});
+    m.querySelectorAll("[data-cat]").forEach(tg=>{tg.onclick=()=>{const bx=$("mi_"+tg.dataset.cat);bx.hidden=!bx.hidden;tg.setAttribute("aria-expanded",String(!bx.hidden))}});
+    {const hb=$("hardBtn");if(hb)hb.onclick=()=>{const bx=$("mi_hard");bx.hidden=!bx.hidden;hb.setAttribute("aria-expanded",String(!bx.hidden))}}
     $("f_photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=await upload(f);if(u){photo=u;$("pv").innerHTML=`<img ${msrc(u)} style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`}};
     guardClose(m,()=>dirty);
     $("of").onsubmit=async ev=>{
@@ -1126,10 +1134,18 @@ function openOrderForm(id){
         price:v("type")==="שבת חתן"?(+v("price")||0):0,
         packaging:(document.querySelector('input[name="f_pack"]:checked')||{}).value||"",eventType:v("eventType")==="אחר"?(v("evOther")||"אחר"):v("eventType"),
         pastry:readPastry(),menu:v("type")==="מנות בשריות"?readMenu():null,rice:["מרק עוף","מרק בשר"].includes(v("type"))?(v("rice")||"ללא"):"",feeManual:cityRowV(v("city"),formPv)?null:(v("fee")===""?null:+v("fee")),photoUrl:photo,
-        kind:formKind(),invName:v("invName"),invDetails:v("invDetails"),notes:v("notes")};
-      if(rec.kind==="pickup")rec.kind="";rec.pickEquip=formKind()==="pickup"?!!$("f_pickEq").checked:null;
-      {const w=$("f_ware").value;if(rec.menu)rec.menu.ware=w;rec.ware=rec.menu?"":w;
-        if(formPv>=PV&&formKind()!=="none"&&!w){toast("חסרה בחירת חד פעמי",true);$("f_ware").focus();return}}
+        invName:v("invName"),invDetails:v("invDetails"),notes:v("notes")};
+      const dl=delOf(),pk=rec.packaging;
+      if(!dl){toast("צריך לבחור משלוח או איסוף עצמי",true);return}
+      if(!pk){toast("חסרה בחירת אריזה",true);$("packF").scrollIntoView({block:"center"});return}
+      {const w=rec.menu?rec.menu.ware:$("f_ware").value;rec.ware=rec.menu?"":w;
+        if(formPv>=PV&&!w){toast("חסרה בחירת חד פעמי",true);if(rec.menu){const bx=$("mi_ware");bx.hidden=false;bx.scrollIntoView({block:"center"})}else $("f_ware").focus();return}
+        /* סוג ההזמנה נגזר מהאריזה, כדי שהסגירה ודוח הבוקר יעבדו כמו קודם. הזמנה קיימת שהאריזה והמשלוח שלה לא השתנו שומרת את מה שהיה */
+        const prevO=id?orders.get(id):null,ret=packRet(pk),noW=w==="ללא חד\"פ";
+        if(prevO&&prevO.packaging===pk&&(prevO.delivery==="איסוף עצמי")===(dl==="p")){rec.kind=prevO.kind||"";rec.pickEquip=prevO.pickEquip==null?null:prevO.pickEquip;
+          if(rec.kind==="disposable"||rec.kind==="none")rec.kind=noW?"none":"disposable"}
+        else if(dl==="p"){rec.kind="";rec.pickEquip=ret}
+        else{rec.kind=ret?"equip":(noW?"none":"disposable");rec.pickEquip=null}}
       rec.breads=v("type")==="מנות בשריות"?readBreads():null;
       rec.totalManual=$("f_tm").value.trim()===""?null:+$("f_tm").value;
       rec.delivery=isPick()?"איסוף עצמי":"משלוח";
@@ -1275,7 +1291,7 @@ function drawDetail(){
    ${stageBtns(o)?`<div class="sec">${stageBtns(o)}</div>`:""}
    ${prepDetailHtml(o)}
    ${(()=>{const pl=pastryLines(o).filter(l=>!(rollsJoin(o)&&l.it.n==="לחמנייה"));return pl.length?`<div class="sec"><h3>בצקים ונלווים</h3>${pl.map(l=>`<div>${esc(pn(l.it))} × ${l.q}</div>`).join("")}</div>`:""})()}
-   ${o.menu?`<div class="sec"><h3>תפריט</h3>${Object.entries(MENU).map(([k,g])=>(o.menu[k]||[]).length?`<div style="margin-bottom:4px"><b>${g.label}:</b> ${esc(o.menu[k].join(", "))}</div>`:"").join("")}${o.menu.ware?`<div><b>כלים:</b> ${esc(o.menu.ware)}</div>`:""}${o.menu.drinks?`<div><b>שתייה:</b> כן</div>`:""}${Object.entries(o.menu.qtys||{}).map(([n,q])=>`<div>${esc(n)}: ${esc(q)} ${SURCH[n]?SURCH[n].ql:""}</div>`).join("")}</div>`:""}
+   ${o.menu?`<div class="sec"><h3>תפריט</h3>${Object.entries(MENU).map(([k,g])=>(o.menu[k]||[]).length?`<div style="margin-bottom:4px"><b>${g.label}:</b> ${esc(o.menu[k].join(", "))}</div>`:"").join("")}${o.menu.ware?`<div><b>כלים:</b> ${esc(o.menu.ware)}</div>`:""}${drinkTxt(o.menu)?`<div><b>שתייה:</b> ${esc(drinkTxt(o.menu))}</div>`:o.menu.drinks?`<div><b>שתייה:</b> כן</div>`:""}${Object.entries(o.menu.qtys||{}).map(([n,q])=>`<div>${esc(n)}: ${esc(q)} ${SURCH[n]?SURCH[n].ql:""}</div>`).join("")}</div>`:""}
    ${o.packaging?`<div class="c-big" style="margin-top:6px;display:flex;align-items:center;gap:8px;color:${packCol(o.packaging)}">${packIcon(o.packaging,30)}אריזה: ${esc(o.packaging)}</div>`:""}
    ${o.breads&&Object.keys(o.breads).length?`<div class="sec"><h3>לחם</h3>${Object.entries(o.breads).map(([k,q])=>`<div>${esc(k)} × ${esc(k==="לחמניות"&&rollsJoin(o)?(+q||0)+rollsJoin(o):q)}</div>`).join("")}</div>`:""}
    ${invHtml(o,act)}
@@ -2020,15 +2036,17 @@ function kCancelCard(o){
 }
 /* סיכום מנות לתפריט אירועים: כל מנה שנבחרה, לכמה סועדים (או הכמות שנרשמה למנה) */
 function kDishRows(list){
-  const items=new Map();let drinks=0;
-  for(const o of list){const m=o.menu;if(!m)continue;const q=+o.qty||0,qs=m.qtys||{};if(m.drinks)drinks+=q;
+  const items=new Map(),dk=new Map();let drinks=0;
+  for(const o of list){const m=o.menu;if(!m)continue;const q=+o.qty||0,qs=m.qtys||{};if(drinkTxt(m))Object.entries(drinkQ(m)).forEach(([n,c])=>dk.set(n,(dk.get(n)||0)+(+c||0)));else if(m.drinks)drinks+=q;
     for(const [k,g] of Object.entries(MENU))for(const it of (m[k]||[])){const own=qs[it]!=null&&qs[it]!=="";const unit=own?(SURCH[it]?SURCH[it].ql:"מנות"):"סועדים";const key=k+"|"+it+"|"+unit;
       const r=items.get(key)||{k,it,unit,g:g.label,q:0,n:0};r.q+=own?(+qs[it]||0):q;r.n++;items.set(key,r)}}
-  if(!items.size&&!drinks)return "";
+  if(!items.size&&!drinks&&!dk.size)return "";
   const order=Object.keys(MENU),rows=[...items.values()].sort((a,b)=>order.indexOf(a.k)-order.indexOf(b.k)||b.q-a.q);
   let cur="",h="";
   for(const r of rows){if(r.k!==cur){cur=r.k;h+=`<tr><td colspan="2"><b>${esc(r.g)}</b></td></tr>`}h+=`<tr><td style="width:60%">${esc(r.it)}</td><td><b>${r.q}</b> ${esc(r.unit)}${r.n>1?` <small>(${r.n} הזמנות)</small>`:""}</td></tr>`}
-  if(drinks)h+=`<tr><td style="width:60%">שתייה</td><td><b>${drinks}</b> סועדים</td></tr>`;
+  if(drinks||dk.size)h+=`<tr><td colspan="2"><b>שתייה</b></td></tr>`;
+  for(const [n,c] of dk)h+=`<tr><td style="width:60%">${esc(n)}</td><td><b>${c}</b> יח׳</td></tr>`;
+  if(drinks)h+=`<tr><td style="width:60%">שתייה (בלי פירוט)</td><td><b>${drinks}</b> סועדים</td></tr>`;
   return `<h3>תפריט אירועים: מה להכין</h3><table class="ptb">${h}</table>`;
 }
 /* הזמנות עתידיות מהיום והלאה: לפי יום (14 ימים) או לפי שבוע (6 שבועות, ראשון עד שבת). כולל ממתינות לאישור, מסומנות */
@@ -2212,7 +2230,7 @@ function foodLines(o){
   if(o.eventType)L.push("סוג האירוע: "+o.eventType);
   const m=o.menu;
   if(m)Object.entries(MENU).forEach(([k,g])=>{if((m[k]||[]).length)L.push(g.label+": "+m[k].map(n=>m.qtys&&m.qtys[n]?n+" ("+m.qtys[n]+" "+(SURCH[n]?SURCH[n].ql:"")+")":n).join(", "))});
-  if(m&&m.drinks)L.push("שתייה");
+  if(m&&drinkTxt(m))L.push("שתייה: "+drinkTxt(m));else if(m&&m.drinks)L.push("שתייה");
   if(o.rice&&o.rice!=="ללא")L.push("אורז: "+o.rice);
   if(o.packaging)L.push("אריזה: "+o.packaging);
   return L;
@@ -2409,7 +2427,7 @@ function loadRows(o){
   if(isMeatO(o)&&m){
     ["meats","sides","firsts"].forEach(c=>(m[c]||[]).forEach(n=>F.push({key:"f:"+n,label:cl(n),qty:(m.qtys||{})[n]||null,g:"kitchen",hl:n==="אורז לבן"})));
     (m.desserts||[]).forEach(n=>D.push({key:"f:"+n,label:cl(n),qty:(m.qtys||{})[n]||null,g:"dessert"}));
-    if(m.drinks)D.push({key:"f:drinks",label:"שתייה",qty:null,g:"drink"});
+    if(drinkTxt(m))Object.entries(drinkQ(m)).forEach(([n,q])=>D.push({key:"f:drink:"+n,label:n,qty:q,g:"drink"}));else if(m.drinks)D.push({key:"f:drinks",label:"שתייה",qty:null,g:"drink"});
     (m.salads||[]).forEach(n=>S.push({key:"s:"+n,label:cl(n),qty:null,g:"salad"}));
   }
   if(!F.length&&!(isSoupO(o)&&first.some(i=>i.key==="cool")))F.push({key:"food",label:foodLines(o)[0],qty:null,g:"kitchen"});
