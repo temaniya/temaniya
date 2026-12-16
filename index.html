@@ -131,6 +131,8 @@ html:not([data-theme=dark]) .tbl,html:not([data-theme=dark]) .tbl td,html:not([d
 .plist{font-size:15px;line-height:1.5;text-align:start}.plist .pchg,.prep .pchg{border-radius:4px;padding:0 4px}.pst{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
 .ksum>summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44px;display:flex;align-items:center}
 .pdlg{width:min(560px,100%);max-height:90vh;overflow:auto}.pdlg h3{margin:12px 0 4px}.prow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:17px}.prow input[type=checkbox]{width:26px;height:26px;flex:none}
+.nl{margin:8px 0}.nr{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;margin-bottom:8px;font-size:19px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;background:var(--surface)}.nr .nb{width:30px;height:30px;border:2px solid currentColor;border-radius:8px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}.nr .nq{font-size:26px;font-weight:900;min-width:44px;text-align:center;flex:none}.nr .nt{flex:1;min-width:0}.nr.on{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}.nr.on .nb::after{content:"✓"}.nr.on .nt{text-decoration:line-through}.nr .pnum{min-height:40px;width:72px}
+.lgrid{display:grid;gap:10px}.lgb{display:flex;align-items:center;gap:12px;min-height:66px;border-radius:12px;border:0;padding:0 16px;font-size:21px;font-weight:800;color:#fff;background:#C62828;width:100%;text-align:start}.lgb.ok{background:#2E7D4F}.lgb.miss{background:#B26A00}.lgb svg{width:36px;height:36px;flex:none}.lgb .cnt{margin-inline-start:auto;font-size:18px;direction:ltr}.lgb:disabled{opacity:.85}
 .pnum{width:84px;min-height:44px;text-align:center;font-size:18px;border:1px solid var(--line);border-radius:8px;flex:none;background:#fff;color:#000}
 html[data-theme=dark] .plist .pchg,html[data-theme=dark] .prep .pchg{background:#4A3B12}html[data-theme=dark] .pnum{background:#3A2E23;color:#F5EDE0}
 .c-drv{text-align:center}.cube .c-drv{align-self:center}
@@ -1233,6 +1235,8 @@ function drawDetail(){
   const pov=$("modal").querySelector(".ov"),keepY=pov&&$("modal").dataset.did===o.id?pov.scrollTop:0;
   const t=trk(o.id),tt=totals(o),drv=users.get(o.assigneeId),veh=effVehicle(o),act=canAct(o);
   const {done,next}=stepState(o);
+  /* עד שההעמסה הושלמה: יציאה, הגעה, ניווט והודעה ללקוח נעולים. לנהג גם התשלום */
+  const lockGo=!isPickO(o)&&!t.loadAt&&!t.leftAt,lockDrv=lockGo&&isDriver();
   const S=(k,label,sub,enabled=true)=>`<button class="step ${done[k]?"done":next===k?"next":"todo"}" type="button" data-step="${k}" ${act&&enabled?"":"disabled"}><span>${label}</span><small>${sub||""}</small></button>`;
   const paid=paidSum(t);
   const phones=(o.phones||[]).filter(Boolean);
@@ -1243,21 +1247,23 @@ function drawDetail(){
    <div class="c1"><span>#${esc(o.num)}</span><span>${esc(dayName(o.date))} ${fmtDate(o.date)}</span></div>
    ${statusBadge(o)}
    <div class="c-addr">${esc(addrOf(o))}</div><div class="c-sub">${esc(bld)}</div>
-   ${lineChip(o)?`<div style="margin-top:4px">${lineChip(o)}</div>`:""}${!isPickO(o)&&(isDriver()||isStaff())?`<a class="navb" style="margin-top:8px" href="${esc(wazeUrl(o))}" target="_blank" rel="noopener">🚗 ניווט בוויז</a>`:""}
+   ${lineChip(o)?`<div style="margin-top:4px">${lineChip(o)}</div>`:""}${!isPickO(o)&&(isDriver()||isStaff())?(lockDrv?`<span class="navb" style="margin-top:8px;opacity:.45" aria-disabled="true">🔒 ניווט בוויז</span>`:`<a class="navb" style="margin-top:8px" href="${esc(wazeUrl(o))}" target="_blank" rel="noopener">🚗 ניווט בוויז</a>`):""}
    <div class="c-big">${esc(o.type)} · ${esc(o.qty)} מנות</div>${o.eventType?`<div class="c-sub">סוג האירוע: ${esc(o.eventType)}</div>`:""}<div class="c-sub"><b>${esc(kindLbl(o))}</b>${wareOf(o)?" · "+esc(wareOf(o)):""}</div>${o.rice==="אורז לבן"||(o.menu&&(o.menu.sides||[]).includes("אורז לבן"))?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}
    <div class="c-sub win-box" style="direction:ltr">${esc(o.window)}</div>
    <div style="display:flex;flex-direction:column;align-items:center;width:100%">${drv?`<div class="c-drv" style="background:${esc(drv.color||"#8A7767")};margin-top:6px">${esc(fullName(drv))}<small>${esc(vehLabel(veh)||"ללא רכב")}</small></div>`:""}
    ${veh?(veh.photo?`<img class="avatar" style="width:64px;height:64px;display:block;align-self:center;margin-top:8px;cursor:zoom-in" data-big="${esc(veh.photo)}" ${msrc(veh.photo)} alt="${esc(vehLabel(veh))}">`:`<span class="avatar" style="width:64px;height:64px;align-self:center;margin-top:8px;font-size:12px">רכב</span>`):""}${isDriver()&&act&&drv?`<button class="btn sm" type="button" data-chveh style="margin-top:8px;align-self:center;min-height:28px;padding:0 10px;font-size:13px">שינוי רכב</button>`:""}</div>
    <div class="c-name" style="text-align:center;margin-top:12px">שם הלקוח: ${esc(o.first)} ${esc(o.last)}</div>${phones.length?`<div class="call" style="margin-top:4px">${phones.map(p=>`<a href="tel:${esc(String(p).replace(/[^\d+]/g,""))}">📞 ${esc(p)}</a>`).join("")}</div>`:""}
-   ${isDriver()&&act&&!isPickO(o)&&!isClosed(o)?`<button class="btn" type="button" data-cmsg style="margin-top:8px;width:100%">💬 הודעה ללקוח שיצאנו לדרך</button>`:""}${!isPickO(o)&&t.leftAt&&!t.arrivedAt&&t.eta&&t.eta.time?`<div class="c-sub" style="margin-top:4px"><b>הגעה משוערת: בסביבות ${esc(t.eta.time)}</b></div>`:""}
+   ${isDriver()&&act&&!isPickO(o)&&!isClosed(o)&&!lockDrv?`<button class="btn" type="button" data-cmsg style="margin-top:8px;width:100%">💬 הודעה ללקוח שיצאנו לדרך</button>`:""}${!isPickO(o)&&t.leftAt&&!t.arrivedAt&&t.eta&&t.eta.time?`<div class="c-sub" style="margin-top:4px"><b>הגעה משוערת: בסביבות ${esc(t.eta.time)}</b></div>`:""}
    <div class="c-sub" style="margin-top:8px">סכום ${money(tt.total)} · שולם ${money(paid)}${tt.total-paid>0.5?` · <b style="color:var(--bad)">יתרה ${money(tt.total-paid)}</b>`:""}${isStaff()?`<div style="margin-top:6px"><button class="btn sm" type="button" data-tm>✎ עריכת מחיר כולל</button>${tt.manual!=null?` <span class="c-sub">(מחיר ידני, החישוב האוטומטי: ${money(tt.auto)})</span>`:""}</div>`:""}</div>
    ${o.photoUrl?`<div class="sec"><h3>צילום הזמנה</h3><img data-big="${esc(o.photoUrl)}" ${msrc(o.photoUrl)} style="max-width:100%;max-height:160px;border-radius:10px;cursor:zoom-in" alt="צילום הזמנה"></div>`:""}
    <div class="steps">
-     ${S("load",isPickO(o)?"העמסה ללקוח":"התחלתי להעמיס",t.loadAt?(isPickO(o)?"הועמסה ללקוח ":"הועמס ")+hhmm(t.loadAt)+(t.loadMissing&&t.loadMissing.length?" · חסר: "+esc(t.loadMissing.join(", ")):""):t.loadStartAt?"בטעינה":"")}
-     ${isPickO(o)?"":`${S("left","יצאתי לדרך",t.leftAt?hhmm(t.leftAt):"")}
-     ${S("arrived","הגעתי ליעד",t.arrivedAt?hhmm(t.arrivedAt):"")}`}
-     ${S("paid","שולם",paid>0?money(paid)+" מתוך "+money(tt.total):"")}
-     <div style="display:flex;gap:8px;align-items:stretch"><div style="flex:1;min-width:0">${S("returned",t.noEquip?"ללא ציוד":"הוחזר ציוד",t.returnedAt?fmtDate(iso(new Date(t.returnedAt)))+" "+hhmm(t.returnedAt)+" · "+(t.noEquip?"סימן: ":"החזיר: ")+esc(fullName(users.get(t.returnedBy))||"לא ידוע")+(t.returnMissing&&t.returnMissing.length?" · חסר: "+esc(t.returnMissing.join(", ")):""):"",!!wentOut(o)&&!t.returnedAt)}</div><button class="step ${t.noEquip?"done":"todo"}" type="button" data-noeq style="width:auto;flex:none;min-width:96px;font-size:17px;padding:0 10px" ${act&&wentOut(o)&&!t.returnedAt?"":"disabled"}>ללא ציוד</button></div>
+     ${S("load",isPickO(o)?"העמסה ללקוח":"התחלתי להעמיס",t.loadAt?(isPickO(o)?"הועמסה ללקוח ":"הועמס ")+hhmm(t.loadAt)+(t.loadMissing&&t.loadMissing.length?" · חסר: "+esc(t.loadMissing.join(", ")):""):t.loadStartAt?"בהעמסה":"",!t.loadStartAt||!!t.loadAt)}
+     ${t.loadStartAt&&!t.loadAt?loadBtnsHtml(o,act):""}
+     ${isPickO(o)?"":`${S("left",(lockGo?"🔒 ":"")+"יצאתי לדרך",t.leftAt?hhmm(t.leftAt):"",!lockGo)}
+     ${S("arrived",(lockGo&&!t.arrivedAt?"🔒 ":"")+"הגעתי ליעד",t.arrivedAt?hhmm(t.arrivedAt):"",!lockGo||!!t.arrivedAt)}`}
+     ${S("paid",(lockDrv&&!paid?"🔒 ":"")+"שולם",paid>0?money(paid)+" מתוך "+money(tt.total):"",!lockDrv||paid>0)}
+     ${isPickO(o)?"":retLineHtml(o)}
+     ${isPickO(o)?`<div style="display:flex;gap:8px;align-items:stretch"><div style="flex:1;min-width:0">${S("returned",t.noEquip?"ללא ציוד":"הוחזר ציוד",t.returnedAt?fmtDate(iso(new Date(t.returnedAt)))+" "+hhmm(t.returnedAt)+" · "+(t.noEquip?"סימן: ":"החזיר: ")+esc(fullName(users.get(t.returnedBy))||"לא ידוע")+(t.returnMissing&&t.returnMissing.length?" · חסר: "+esc(t.returnMissing.join(", ")):""):"",!!wentOut(o)&&!t.returnedAt)}</div><button class="step ${t.noEquip?"done":"todo"}" type="button" data-noeq style="width:auto;flex:none;min-width:96px;font-size:17px;padding:0 10px" ${act&&wentOut(o)&&!t.returnedAt?"":"disabled"}>ללא ציוד</button></div>`:""}
    </div>
    ${canAddr(o)?`<div style="margin-top:8px"><button class="btn sm" type="button" data-addr>${isPickO(o)?"🚚 הפוך למשלוח":"✎ עריכת כתובת וטלפון"}</button></div>`:""}
    ${undoInfo(o)?`<div style="margin-top:8px"><button class="btn sm" type="button" data-undo>↶ חזרה שלב אחד (ביטול: ${esc(undoInfo(o).l)})</button></div>`:""}
@@ -1286,9 +1292,8 @@ function drawDetail(){
     const ad=m.querySelector("[data-addr]");if(ad)ad.onclick=()=>openAddrEdit(o);
     if(isStaff()&&readyToClose(o)&&!askedClose.has(o.id))setTimeout(()=>{if(detailId===o.id)afterProgress(o)},400);
     m.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>doStep(o,b.dataset.step));
-    const ne=m.querySelector("[data-noeq]");if(ne)ne.onclick=async()=>{const t0=trk(o.id);if(!canAct(o)||!wentOut(o)||t0.returnedAt)return;
-      if(!(await confirmDlg("לסמן את הזמנה מספר "+o.num+" כ\"ללא ציוד\"? אם לחצת בטעות, אפשר לחזור שלב אחד.",{ok:"סמן ללא ציוד",cancel:"ביטול"})))return;
-      await updTrack(o.id,()=>({returnedAt:Date.now(),returnedBy:me.id,noEquip:true,returnChecks:null,returnMissing:[]}));notify(`${fullName(me)} סימן את הזמנה מספר ${o.num} כ"ללא ציוד"`,{orderId:o.id});if(detailId===o.id)drawDetail();afterProgress(o)};
+    m.querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>loadGroupDlg(o,b.dataset.lg));
+    const ne=m.querySelector("[data-noeq]");if(ne)ne.onclick=()=>markNoEquip(o);
     const cv=m.querySelector("[data-chveh]");if(cv)cv.onclick=()=>pickVehicle(o);
     const ae=m.querySelector("[data-aedit]");if(ae)ae.onclick=()=>{detailId=null;openOrderForm(o.id)};
     const at=m.querySelector("[data-atrk]");if(at)at.onclick=()=>openTrackEdit(o);
@@ -1539,31 +1544,28 @@ function payDlg(o){
   };
   document.body.appendChild(d);
 }
+/* משלוח: החזרת ציוד וללא ציוד נעשים רק במסך "איסוף ציוד". בחלון ההזמנה רק שורת מצב */
+function retLineHtml(o){
+  const t=trk(o.id);
+  if(t.returnedAt)return `<div class="step done" style="cursor:default"><span>${t.noEquip?"ללא ציוד":"הוחזר ציוד"}</span><small>${fmtDate(iso(new Date(t.returnedAt)))} ${hhmm(t.returnedAt)} · ${t.noEquip?"סימן: ":"החזיר: "}${esc(fullName(users.get(t.returnedBy))||"לא ידוע")}${t.returnMissing&&t.returnMissing.length?" · חסר: "+esc(t.returnMissing.join(", ")):""}</small></div>`;
+  return wentOut(o)?`<div class="c-sub" style="text-align:center">איסוף הציוד: במסך "איסוף ציוד"</div>`:"";
+}
+async function markNoEquip(o){
+  const t0=trk(o.id);if(!canAct(o)&&!(isDriver()&&!isPickO(o))||!wentOut(o)||t0.returnedAt)return;
+  if(!(await confirmDlg("לסמן את הזמנה מספר "+o.num+" כ\"ללא ציוד\"? אם לחצת בטעות, אפשר לחזור שלב אחד.",{ok:"סמן ללא ציוד",cancel:"ביטול"})))return;
+  await updTrack(o.id,()=>({returnedAt:Date.now(),returnedBy:me.id,noEquip:true,returnChecks:null,returnMissing:[]}));notify(`${fullName(me)} סימן את הזמנה מספר ${o.num} כ"ללא ציוד"`,{orderId:o.id});if(detailId===o.id)drawDetail();afterProgress(o);
+}
 /* הזמנה בלי ציוד שחוזר: בהגעה (או בהעמסה באיסוף עצמי) מסומן אוטומטית "ללא ציוד", כדי שתיסגר בתשלום מלא */
 const NEQ=o=>noEquipO(o)?{returnedAt:Date.now(),returnedBy:me.id,noEquip:true,noEquipAuto:true,returnChecks:null,returnMissing:null}:{};
 async function doStep(o,k){
   const now=Date.now();
   if(k==="load"){
+    /* תחילת העמסה: מופיעים כפתורי ההעמסה (מאפים, מטבח, חד פעמי, מגשים). "הועמס" נרשם כשכולם סומנו */
     const t=trk(o.id);
-    if(isPickO(o)){
-      const r=await loadDlg(o,"ציוד שהועמס ללקוח");if(!r)return;
-      const at=Date.now();
-      await updTrack(o.id,()=>Object.assign({loadStartAt:t.loadStartAt||at,loadAt:at,loadChecks:r.checks,loadMissing:r.missTxt,loadMiss:r.miss.length?r.miss:null,loadMissOk:r.miss.length?{by:me.id,at}:null,eqQty:r.eqQ,leftAt:at,leftDriverId:me.id},NEQ(o)));
-      if(noEquipO(o))afterProgress(o);
-      notify(`${fullName(me)} העמיס ללקוח את הזמנה מספר ${o.num} (איסוף עצמי)`,{orderId:o.id});
-      if(r.miss.length)notify(`לא כל הפריטים הועמסו בהזמנה מספר ${o.num}. חסר: ${r.missTxt.join(", ")}`,{orderId:o.id,push:true});
-      if(detailId===o.id)drawDetail();
-      return;
-    }
-    if(!t.loadStartAt){await updTrack(o.id,()=>({loadStartAt:now}));notify(`הנהג ${fullName(me)} התחיל להעמיס הזמנה מספר ${o.num}`,{orderId:o.id})}
-    const r=await loadDlg(o,"בדיקה לפני יציאה");if(!r)return;
-    /* חוסר בהעמסה: "הועמס" נרשם רק אחרי שהמשרד מאשר את החוסר (אדמין שמעמיס מאשר בעצמו) */
-    const at=Date.now(),ok=!r.miss.length||isStaff();
-    await updTrack(o.id,()=>({loadAt:ok?at:null,loadChecks:r.checks,loadMissing:r.missTxt,loadMiss:r.miss.length?r.miss:null,loadMissOk:r.miss.length&&ok?{by:me.id,at}:null,eqQty:r.eqQ}));
-    if(r.qchg.length)notify(`${fullName(me)} שינה כמויות בהעמסה של הזמנה מספר ${o.num}: ${r.qchg.join(", ")}`,{orderId:o.id});
-    if(r.miss.length)notify(`חוסר בהעמסה בהזמנה מספר ${o.num}, לפני יציאה: ${r.missTxt.join(", ")}.${ok?"":" צריך אישור של המשרד בלוח ההכנה"}`,{orderId:o.id,push:true});
-    if(!ok)toast("נשמר. המשרד קיבל התראה על החוסר ויאשר אותו");
+    if(t.loadAt)return;
+    if(!t.loadStartAt){await updTrack(o.id,()=>({loadStartAt:now}));if(!isPickO(o))notify(`הנהג ${fullName(me)} התחיל להעמיס הזמנה מספר ${o.num}`,{orderId:o.id})}
   }else if(k==="left"){
+    if(!trk(o.id).loadAt){toast("קודם לסמן את כל כפתורי ההעמסה",true);return}
     await updTrack(o.id,()=>({leftAt:now,leftDriverId:me.id,eta:null}));
     custMsgDlg(o,true);
     etaRefresh(o.assigneeId||me.id,o.date,o.id).then(m=>{const eta=m[o.id]||Object.assign(etaCalc(o,now),{src:"city"});
@@ -1609,7 +1611,7 @@ function renderPickup(){
       ${t.pickupAt?`<span class="stat wait">בתהליך איסוף</span><div class="row" style="flex-wrap:nowrap"><div class="c-drv" style="background:${esc((pd&&pd.color)||"#8A7767")}">🚚 נהג באיסוף: ${esc(fullName(pd)||"לא ידוע")}</div>${pickVehHtml(o,pd)}</div>
         ${isDriver()&&t.pickupDriverId&&t.pickupDriverId!==me.id?`<div class="c-sub">ההזמנה נעולה לנהג שיצא לאסוף אותה</div>`:`<a class="navb" href="${esc(wazeUrl(o))}" target="_blank" rel="noopener">🚗 נווט בוויז</a>
         ${paid?"":`<button class="btn" type="button" data-pay="${esc(o.id)}">תשלום</button>`}
-        <button class="btn pri" type="button" data-ret="${esc(o.id)}">הוחזר ציוד</button>`}
+        <button class="btn pri" type="button" data-ret="${esc(o.id)}">הוחזר ציוד</button><button class="btn" type="button" data-pnoeq="${esc(o.id)}">ללא ציוד</button>`}
         ${isStaff()||t.pickupDriverId===me.id?`<button class="btn sm" type="button" data-unlock="${esc(o.id)}">${t.pickupDriverId===me.id?"ביטול היציאה לאיסוף":"שחרור הנעילה"}</button>`:""}`
       :`<button class="btn pri" type="button" data-go="${esc(o.id)}">יציאה לאיסוף</button>`}</div>`;
   }).join("")+`</div>`;
@@ -1632,6 +1634,7 @@ document.addEventListener("click",async e=>{
     notify(`${fullName(me)} ${prevDrv===me.id?"ביטל את היציאה לאיסוף":"שחרר את נעילת האיסוף"} של הזמנה מספר ${o.num}`,{orderId:o.id,userIds:prevDrv&&prevDrv!==me.id?[prevDrv]:[]})}
   else if(b=e.target.closest("[data-pay]")){payDlg(orders.get(b.dataset.pay))}
   else if(b=e.target.closest("[data-ret]")){returnEquip(orders.get(b.dataset.ret))}
+  else if(b=e.target.closest("[data-pnoeq]")){const o=orders.get(b.dataset.pnoeq);if(o)markNoEquip(o)}
 });
 
 /* ============ archive ============ */
@@ -1822,7 +1825,7 @@ function renderRoutes(){
     h+=`<div class="sec"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><h3 style="color:${esc(d.color||"var(--ink)")};font-size:16px;margin:0">${list.length?esc(lineName(date,d.id))+" · ":""}${esc(fullName(d))} · ${list.length} משלוחים</h3>${isStaff()&&list.length?`<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" type="button" data-rname="${esc(d.id)}">✎ שם הקו</button>${canMove?`<button class="btn sm" type="button" data-rmove="${esc(d.id)}">⇄ העברת הקו לנהג אחר</button>`:""}</div>`:""}</div>${(()=>{const v=(list.length&&effVehicle(list[0]))||vehicles.get(d.vehicleId);return v?`<span style="display:flex;flex-direction:column;align-items:center;gap:4px;direction:rtl"><b>${esc([v.company,v.model].filter(Boolean).join(" "))}</b>${v.photo?`<img ${msrc(v.photo)} alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px">`:""}</span>`:""})()}</div>
       ${pl.leave!=null?`<div class="c-sub">יציאה מומלצת ${hm(pl.leave)} (הערכה)</div>`:""}
       ${list.length?pl.stops.map((s,i)=>{const ph=(s.o.phones||[]).filter(Boolean)[0],t=trk(s.o.id);return `<div class="ro" data-open="${esc(s.o.id)}" style="cursor:pointer"><span class="n">${i+1}</span><span style="flex:1;min-width:0"><b>#${esc(s.o.num)} ${esc(s.o.first)} ${esc(s.o.last)}</b><br><small>${esc(addrOf(s.o))} · ${esc(s.o.window)}${s.arr!=null?" · הגעה ~"+hm(s.arr):""}${t.arrivedAt?" · נמסרה":t.leftAt?" · בדרך":""}</small></span>
-      ${isDriver()?`<a class="qk w" href="${esc(wazeUrl(s.o))}" target="_blank" rel="noopener" aria-label="ניווט בוויז">🚗</a>${ph?`<a class="qk c" href="tel:${esc(String(ph).replace(/[^\d+]/g,""))}" aria-label="חיוג ללקוח">📞</a>`:""}`:""}
+      ${isDriver()?`${t.loadAt||t.leftAt?`<a class="qk w" href="${esc(wazeUrl(s.o))}" target="_blank" rel="noopener" aria-label="ניווט בוויז">🚗</a>`:`<span class="qk w" style="opacity:.4" aria-label="ניווט אחרי סיום ההעמסה">🔒</span>`}${ph?`<a class="qk c" href="tel:${esc(String(ph).replace(/[^\d+]/g,""))}" aria-label="חיוג ללקוח">📞</a>`:""}`:""}
       <button class="ib" type="button" data-rm="${esc(d.id)}|${i}|-1" aria-label="למעלה">▲</button><button class="ib" type="button" data-rm="${esc(d.id)}|${i}|1" aria-label="למטה">▼</button></div>`}).join(""):`<div class="empty">אין משלוחים</div>`}
       ${doc&&doc.manual?`<button class="btn sm" type="button" data-rreset="${esc(d.id)}" style="margin-top:8px">חזרה לסדר ברירת מחדל</button>`:""}</div>`;
   }
@@ -2340,27 +2343,93 @@ function qtyDlg(o){
     };
   });
 }
-/* בדיקה לפני יציאה: כל הפריטים, סימון לכל פריט, והנהג יכול לשנות כמות ציוד */
-function loadDlg(o,title){
-  const t=trk(o.id),its=prepItems(o),prev=t.loadChecks||{};
-  const rows=[{key:"food",label:foodLines(o)[0],qty:null,st:"kitchen",food:true}].concat(whiteRice(o)?[{key:"rice",label:"אורז לבן",qty:null,st:"kitchen",hl:true}]:[],its);
-  return new Promise(res=>{
-    sideDlg(`<h2>${esc(title)} · הזמנה ${esc(o.num)}</h2><div class="c-sub">סמנו כל פריט שנמצא בעגלה. אפשר לשנות כמות ציוד.</div>
-     ${["kitchen","bakery","corridor"].map(st=>{const l=rows.filter(r=>r.st===st);return l.length?`<h3>${st==="corridor"?"להוסיף במסדרון":"מה"+ST_LBL[st]}</h3>`+l.map(r=>`<label class="prow chk"><input type="checkbox" data-lc="${esc(r.key)}" ${prev[r.key]?"checked":""}><span style="flex:1">${r.hl?`<mark class="rice">${esc(r.label)}</mark>`:esc(r.label)}${r.ret?" <small>(חוזר)</small>":""}</span>${r.edit?numInp(`data-lq="${esc(r.key)}"`,r.qty,r.qty==null?"כמות":r.qty,r.label):r.qty!=null?`<b>${r.qty}</b>`:""}</label>`).join(""):""}).join("")}
-     <div class="mfoot"><button class="btn pri" type="button" data-ok>אישור</button><button class="btn" type="button" data-all>סמן הכול</button><button class="btn" type="button" data-no>ביטול</button></div>`,(d,close)=>{
-      d.querySelector("[data-no]").onclick=()=>{close();res(null)};
-      d.querySelector("[data-all]").onclick=()=>d.querySelectorAll("[data-lc]").forEach(c=>c.checked=true);
-      d.querySelector("[data-ok]").onclick=async()=>{
-        const checks={},eqQ=Object.assign({},t.eqQty||{}),qchg=[];
-        d.querySelectorAll("[data-lc]").forEach(c=>{if(c.checked)checks[c.dataset.lc]=true});
-        d.querySelectorAll("[data-lq]").forEach(i=>{const k=i.dataset.lq,it=its.find(x=>x.key===k),v=i.value.trim();if(v==="")return;const nv=Math.max(0,Math.round(+v||0));if(it&&nv!==it.qty){eqQ[k]=nv;qchg.push(it.label+" "+(it.qty==null?"":it.qty+"→")+nv)}});
-        const miss=rows.filter(r=>!checks[r.key]).map(r=>{const q=r.edit&&hasOwn(eqQ,r.key)?eqQ[r.key]:r.qty;return {key:r.key,label:r.label,qty:q}});
-        const missTxt=miss.map(m=>m.label+(m.qty!=null?" × "+m.qty:""));
-        if(miss.length&&!(await confirmDlg("חסרים פריטים: "+missTxt.join(", ")+". המשרד יקבל התראה. להמשיך?",{ok:"המשך",cancel:"חזרה לבדיקה"})))return;
-        close();res({checks,miss,missTxt,eqQ,qchg});
-      };
-    });
+/* רשימת סימון כמו בפתקים באייפון: נגיעה בשורה מסמנת וי, והשורה יורדת לסוף הרשימה */
+function noteRows(rows,on,inner){
+  const a=rows.filter(r=>!on[r.key]),b=rows.filter(r=>on[r.key]);
+  return `<div class="nl">${a.concat(b).map(r=>`<div class="nr${on[r.key]?" on":""}" role="checkbox" tabindex="0" aria-checked="${on[r.key]?"true":"false"}" data-nk="${esc(r.key)}"><span class="nb" aria-hidden="true"></span>${inner(r)}</div>`).join("")}</div>`;
+}
+function bindNoteRows(box){
+  const tog=r=>{const on=!r.classList.contains("on");r.classList.toggle("on",on);r.setAttribute("aria-checked",on?"true":"false");
+    const l=r.parentNode;if(on)l.appendChild(r);else{const f=l.querySelector(".nr.on");l.insertBefore(r,f)}
+    if(r.animate)r.animate([{opacity:.35},{opacity:1}],{duration:220})};
+  box.querySelectorAll(".nr").forEach(r=>{
+    r.onclick=e=>{if(e.target.closest("input,button,a,select"))return;tog(r)};
+    r.onkeydown=e=>{if((e.key===" "||e.key==="Enter")&&!e.target.closest("input")){e.preventDefault();tog(r)}};
   });
+}
+const noteOn=box=>Object.fromEntries([...box.querySelectorAll(".nr.on")].map(r=>[r.dataset.nk,true]));
+/* כפתורי העמסה: כל פריט שייך לכפתור אחד. כפתור מופיע רק אם יש לו פריטים */
+const LG=[["bake","מאפים"],["kitchen","מהמטבח"],["disp","חד פעמי"],["trays","מגשים"]];
+const LG_SVG={
+  pita:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><ellipse cx="24" cy="26" rx="20" ry="12"/><path d="M10 23c7-5 21-5 28 0"/></svg>`,
+  roll:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 34c0-11 8.5-19 19-19s19 8 19 19z"/><path d="M17 19l-3 8M25 16v9M33 19l2 8"/></svg>`,
+  kitchen:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20h30v14a6 6 0 0 1-6 6H15a6 6 0 0 1-6-6z"/><path d="M4 20h40M18 14h12M24 9v5"/></svg>`,
+  disp:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="25" r="11"/><circle cx="24" cy="25" r="5"/><path d="M5 9v7a3 3 0 0 0 6 0V9M8 19v21M41 9c-4 3-4 10 0 13v18"/></svg>`,
+  trays:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="12" width="38" height="7" rx="2"/><rect x="5" y="22" width="38" height="7" rx="2"/><rect x="5" y="32" width="38" height="7" rx="2"/></svg>`
+};
+function loadRows(o){
+  const g=i=>i.key==="trays"?"trays":i.disp?"disp":(i.st==="bakery"||i.amit)?"bake":"kitchen";
+  return [{key:"food",label:foodLines(o)[0],qty:null,g:"kitchen"}].concat(whiteRice(o)?[{key:"rice",label:"אורז לבן",qty:null,g:"kitchen",hl:true}]:[],prepItems(o).filter(i=>i.qty!==0).map(i=>Object.assign({},i,{g:g(i)})));
+}
+function lgIcon(k,rows){
+  if(k!=="bake")return LG_SVG[k];
+  const p=rows.some(r=>/^b_[lps]$/.test(r.key)),rl=rows.some(r=>r.key==="b_r");
+  return (p?LG_SVG.pita:"")+(rl||!p?LG_SVG.roll:"");
+}
+function lgState(o){
+  const c=trk(o.id).loadChecks||{},all=loadRows(o);
+  return LG.map(([k,l])=>{const rows=all.filter(r=>r.g===k),ok=rows.filter(r=>c[r.key]===true).length,miss=rows.filter(r=>c[r.key]==="m").length;
+    return {k,l,rows,ok,miss,full:rows.length>0&&ok+miss===rows.length}}).filter(x=>x.rows.length);
+}
+function loadBtnsHtml(o,act){
+  return `<div class="lgrid">${lgState(o).map(x=>`<button class="lgb${x.full?(x.miss?" miss":" ok"):""}" type="button" data-lg="${x.k}" ${act?"":"disabled"} aria-label="${esc(x.l)}: סומנו ${x.ok} מתוך ${x.rows.length}${x.miss?", חסרים "+x.miss:""}">${lgIcon(x.k,x.rows)}<span>${esc(x.l)}</span><span class="cnt">${x.full&&!x.miss?"✓":x.ok+"/"+x.rows.length}</span></button>`).join("")}</div>`;
+}
+/* חלון של כפתור אחד: מסמנים כל שורה. "סיום" עם שורות לא מסומנות = חוסר, אחרי אישור */
+function loadGroupDlg(o,k){
+  if(!canAct(o))return;
+  const t=trk(o.id),x=lgState(o).find(y=>y.k===k);if(!x||t.loadAt)return;
+  const c=t.loadChecks||{},on={};x.rows.forEach(r=>{if(c[r.key]===true)on[r.key]=true});
+  sideDlg(`<h2 style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;display:inline-flex">${lgIcon(k,x.rows)}</span>${esc(x.l)} · ${esc(o.num)}</h2>
+   ${noteRows(x.rows,on,r=>`${r.qty!=null?`<span class="nq">${r.qty}</span>`:""}<span class="nt">${r.hl?`<mark class="rice">${esc(r.label)}</mark>`:esc(r.label)}</span>${r.edit?numInp(`data-lq="${esc(r.key)}"`,"",r.qty==null?"כמות":r.qty,"שינוי כמות "+r.label):""}`)}
+   <div class="mfoot"><button class="btn pri" type="button" data-ok>סיום</button><button class="btn" type="button" data-no>סגירה</button></div>`,(d,close)=>{
+    bindNoteRows(d);
+    const collect=()=>{const eqQ={},qchg=[];d.querySelectorAll("[data-lq]").forEach(i=>{const r=x.rows.find(y=>y.key===i.dataset.lq),v=i.value.trim();if(!r||v==="")return;const nv=Math.max(0,Math.round(+v||0));if(nv!==r.qty){eqQ[r.key]=nv;qchg.push(r.label+" "+(r.qty==null?"":r.qty+"→")+nv)}});return {on:noteOn(d),eqQ,qchg}};
+    d.querySelector("[data-no]").onclick=async()=>{const v=collect();close();await saveLoadGroup(o,x,v,false)};
+    d.querySelector("[data-ok]").onclick=async()=>{
+      const v=collect(),left=x.rows.filter(r=>!v.on[r.key]);
+      if(left.length&&!(await confirmDlg("חסר: "+left.map(r=>r.label+(r.qty!=null?" × "+r.qty:"")).join(", ")+". המשרד יקבל התראה.",{ok:"כן, חסר",cancel:"חזרה לסימון"})))return;
+      close();await saveLoadGroup(o,x,v,true);
+    };
+  });
+}
+async function saveLoadGroup(o,x,v,fin){
+  await updTrack(o.id,c=>{
+    const lc=Object.assign({},c.loadChecks||{});
+    x.rows.forEach(r=>{if(v.on[r.key])lc[r.key]=true;else if(fin)lc[r.key]="m";else if(lc[r.key]!=="m")delete lc[r.key]});
+    const p={loadChecks:lc};if(Object.keys(v.eqQ).length)p.eqQty=Object.assign({},c.eqQty||{},v.eqQ);
+    return p;
+  });
+  if(v.qchg.length)notify(`${fullName(me)} שינה כמויות בהעמסה של הזמנה מספר ${o.num}: ${v.qchg.join(", ")}`,{orderId:o.id});
+  await loadFinish(o);
+  if(detailId===o.id)drawDetail();
+}
+/* כשכל הכפתורים סומנו: "הועמס". חוסר במשלוח מחכה לאישור המשרד (אדמין או משרד שמעמיסים מאשרים בעצמם) */
+async function loadFinish(o){
+  const t=trk(o.id),c=t.loadChecks||{};if(t.loadAt)return;
+  const st=lgState(o);if(!st.length||!st.every(x=>x.full))return;
+  const miss=loadRows(o).filter(r=>c[r.key]==="m").map(r=>({key:r.key,label:r.label,qty:r.qty})),missTxt=miss.map(m=>m.label+(m.qty!=null?" × "+m.qty:""));
+  const at=Date.now(),was=(t.loadMissing||[]).join(", ");
+  if(isPickO(o)){
+    await updTrack(o.id,()=>Object.assign({loadAt:at,loadMissing:missTxt,loadMiss:miss.length?miss:null,loadMissOk:miss.length?{by:me.id,at}:null,leftAt:at,leftDriverId:me.id},NEQ(o)));
+    if(noEquipO(o))afterProgress(o);
+    notify(`${fullName(me)} העמיס ללקוח את הזמנה מספר ${o.num} (איסוף עצמי)`,{orderId:o.id});
+    if(miss.length)notify(`לא כל הפריטים הועמסו בהזמנה מספר ${o.num}. חסר: ${missTxt.join(", ")}`,{orderId:o.id,push:true});
+    return;
+  }
+  const ok=!miss.length||isStaff();
+  await updTrack(o.id,()=>({loadAt:ok?at:null,loadMissing:missTxt,loadMiss:miss.length?miss:null,loadMissOk:miss.length&&ok?{by:me.id,at}:null}));
+  if(miss.length&&missTxt.join(", ")!==was)notify(`חוסר בהעמסה בהזמנה מספר ${o.num}, לפני יציאה: ${missTxt.join(", ")}.${ok?"":" צריך אישור של המשרד בלוח ההכנה"}`,{orderId:o.id,push:true});
+  toast(ok?"ההעמסה הושלמה. אפשר לצאת לדרך":"נשמר. המשרד קיבל התראה על החוסר ויאשר אותו");
 }
 async function approveLoadMiss(o){
   if(!isStaff())return;const t=trk(o.id);if(t.loadAt||!t.loadMiss)return;
@@ -2378,13 +2447,15 @@ function loadedRet(o){
 function retDlg(o){
   const its=loadedRet(o);
   return new Promise(res=>{
-    sideDlg(`<h2>ציוד שחזר · הזמנה ${esc(o.num)}</h2><div class="c-sub">כמה חזר מכל פריט</div>
-     ${its.length?its.map(i=>`<div class="prow"><span style="flex:1">${esc(i.label)}<br><small class="c-sub">${i.out==null?"הכמות שיצאה לא ידועה":"יצאו "+i.out}</small></span>${numInp(`data-rq="${esc(i.key)}"`,i.out,i.out==null?"כמה חזר":i.out,i.label)}</div>`).join(""):`<div class="empty">אין ציוד שחוזר בהזמנה הזאת</div>`}
+    sideDlg(`<h2>ציוד שחזר · הזמנה ${esc(o.num)}</h2><div class="c-sub">לסמן כל פריט שחזר. חזר פחות? לתקן את המספר</div>
+     ${its.length?noteRows(its,{},i=>`<span class="nt">${esc(i.label)}<br><small class="c-sub">${i.out==null?"הכמות שיצאה לא ידועה":"יצאו "+i.out}</small></span>${numInp(`data-rq="${esc(i.key)}"`,i.out,i.out==null?"כמה חזר":i.out,"כמה חזר "+i.label)}`):`<div class="empty">אין ציוד שחוזר בהזמנה הזאת</div>`}
      <div class="mfoot"><button class="btn pri" type="button" data-ok>אישור</button><button class="btn" type="button" data-no>ביטול</button></div>`,(d,close)=>{
+      bindNoteRows(d);
       d.querySelector("[data-no]").onclick=()=>{close();res(null)};
       d.querySelector("[data-ok]").onclick=async()=>{
-        const got={},miss={};
-        d.querySelectorAll("[data-rq]").forEach(i=>{const k=i.dataset.rq,it=its.find(x=>x.key===k),v=i.value.trim(),n=v===""?(it.out==null?null:0):Math.max(0,Math.round(+v||0));got[k]=n;if(it.out!=null&&n!=null&&n<it.out)miss[k]={label:it.label,qty:it.out-n,of:it.out}});
+        const got={},miss={},on=noteOn(d);
+        /* פריט שלא סומן = לא חזר */
+        d.querySelectorAll("[data-rq]").forEach(i=>{const k=i.dataset.rq,it=its.find(x=>x.key===k),v=i.value.trim();let n=v===""?(it.out==null?null:0):Math.max(0,Math.round(+v||0));if(!on[k])n=it.out==null?null:0;got[k]=n;if(it.out!=null&&n!=null&&n<it.out)miss[k]={label:it.label,qty:it.out-n,of:it.out}});
         const lines=Object.entries(miss).map(([k,m])=>`חזרו ${got[k]} ${m.label} מתוך ${m.of}`);
         if(lines.length&&!(await confirmDlg(lines.join(". ")+". זה נכון?",{ok:"כן, נכון",cancel:"חזרה לתיקון"})))return;
         close();res({got,miss});
