@@ -176,9 +176,18 @@ input,select,textarea{font-size:16px}
 .sres{display:flex;flex-direction:column;gap:8px;margin-top:6px}.srow{display:flex;flex-direction:column;gap:2px;width:100%;text-align:start;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px}.srow:hover{border-color:var(--accent)}
 .srow .sr1{display:flex;justify-content:space-between;gap:10px;font-size:15px}.srow .sr2{font-size:18px;font-weight:800}.srow .sr3{color:var(--muted);font-size:14px}.srow .sr4{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 .srow.sclosed{opacity:.8;border-style:dashed}.smut{color:var(--muted);font-size:14px}.stag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink)}
+/* גודל טקסט וכפתורים: נבחר בתפריט המשתמש, נשמר בטלפון. רגיל = בלי zoom בכלל */
+html[data-fs]{zoom:var(--z)}html[data-fs=s]{--z:.9}html[data-fs=l]{--z:1.15}html[data-fs=xl]{--z:1.3}
+html[data-fs=s] :is(input,select,textarea){font-size:18px!important}
+html[data-fs] .fullm,html[data-fs] .modal.dpm{min-height:calc(100vh / var(--z));min-height:calc(100dvh / var(--z))}html[data-fs] .pdlg{max-height:calc(90vh / var(--z))}html[data-fs] .netbar{max-width:calc(92vw / var(--z))}html[data-fs] .toast{max-width:calc(90vw / var(--z))}html[data-fs] img[style*="75vh"]{max-height:calc(75vh / var(--z))!important}
+@media print{html[data-fs]{zoom:1!important}}
+h1{min-width:0}.ttl{overflow:hidden;text-overflow:ellipsis}@media (max-width:600px){html[data-fs=xl] .ttl{display:none}}
+.fsl{font-weight:800;font-size:17px;margin:14px 0 8px}.fsg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(100%,420px);margin:0 auto}
+.fsg button{min-height:60px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;cursor:pointer}.fsg button b{line-height:1}.fsg button small{font-size:13px;font-weight:700;line-height:1.1}
+.fsg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
 <div class="wrap">
-  <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="logo.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover">התימניה · משלוחים</h1><span class="sp"></span><button class="ib" type="button" id="searchBtn" aria-label="חיפוש הזמנה" title="חיפוש הזמנה (Ctrl+K)" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
+  <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="logo.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover"><span class="ttl">התימניה · משלוחים</span></h1><span class="sp"></span><button class="ib" type="button" id="searchBtn" aria-label="חיפוש הזמנה" title="חיפוש הזמנה (Ctrl+K)" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
   <main id="app"></main>
 </div>
 <div id="modal"></div><div id="toast" class="toast" hidden></div><div id="netbar" class="netbar" role="status" hidden></div>
@@ -286,6 +295,10 @@ async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncod
 function applyTheme(){const mq=window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches;const s=ls("theme")||(mq?"dark":"light");document.documentElement.dataset.theme=s;const b=$("themeBtn");if(b){b.textContent=s==="dark"?"☀️":"🌙";b.setAttribute("aria-label",s==="dark"?"מעבר למצב בהיר":"מעבר למצב כהה")}}
 applyTheme();$("themeBtn").onclick=()=>{ls("theme",document.documentElement.dataset.theme==="dark"?"light":"dark");applyTheme()};
 try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{ls("theme",null);try{localStorage.removeItem("theme")}catch(e){}applyTheme()})}catch(e){}
+const FS=[["s","קטן",.9],["","רגיל",1],["l","גדול",1.15],["xl","גדול מאוד",1.3]];
+function applyFs(){const v=ls("fs")||"",r=document.documentElement;if(v&&FS.some(f=>f[0]===v))r.dataset.fs=v;else delete r.dataset.fs}
+function fsPicker(){const v=document.documentElement.dataset.fs||"";return `<div class="fsl">גודל טקסט וכפתורים</div><div class="fsg" role="group" aria-label="גודל טקסט וכפתורים">${FS.map(([k,l,z])=>`<button type="button" data-fsset="${k}" aria-pressed="${v===k}"><b style="font-size:${Math.round(18*z)}px">א</b><small>${l}</small></button>`).join("")}</div>`}
+applyFs();document.addEventListener("click",e=>{const b=e.target.closest("[data-fsset]");if(!b)return;const k=b.dataset.fsset;ls("fs",k);applyFs();document.querySelectorAll("[data-fsset]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.fsset===k)))});
 const initials=u=>((u.first||"?")[0]||"")+((u.last||"")[0]||"");
 
 /* ============ date picker (Gregorian, Sunday-first) ============ */
@@ -616,7 +629,7 @@ function render(){
 }
 document.addEventListener("click",e=>{if(e.target.closest("[data-sw]")){(async()=>{const n=db&&db.pending?db.pending():0;if(n&&!await confirmDlg("יש "+n+" פעולות שעוד לא נשלחו לשרת כי אין קליטה. התנתקות תמחק אותן. להתנתק בכל זאת?",{ok:"התנתקות",cancel:"ביטול",danger:true}))return;await pushDetach();try{await sb.auth.signOut()}catch(x){}try{if(db)await db.clearLocal()}catch(x){}try{localStorage.removeItem("tmn_uid")}catch(x){}location.reload()})();return}const t=e.target.closest("[data-v]");if(t){view=t.dataset.v;ls("view",view);render()}});
 
-document.addEventListener("click",e=>{if(!e.target.closest("[data-menu]"))return;openModal(`${xBtn}<h2>${esc(fullName(me))}</h2><div class="c-sub">${esc(me.type)}</div><div class="mfoot" style="justify-content:flex-start"><button class="btn pri" type="button" data-sw>החלף משתמש</button><button class="btn" type="button" data-inst hidden>התקן כאפליקציה למחשב</button></div>`,m=>{m.firstElementChild.classList.add("fullov");m.querySelector(".modal").classList.add("fullm");m.querySelector("[data-x]").onclick=closeModal;
+document.addEventListener("click",e=>{if(!e.target.closest("[data-menu]"))return;openModal(`${xBtn}<h2>${esc(fullName(me))}</h2><div class="c-sub">${esc(me.type)}</div>${fsPicker()}<div class="mfoot" style="justify-content:flex-start"><button class="btn pri" type="button" data-sw>החלף משתמש</button><button class="btn" type="button" data-inst hidden>התקן כאפליקציה למחשב</button></div>`,m=>{m.firstElementChild.classList.add("fullov");m.querySelector(".modal").classList.add("fullm");m.querySelector("[data-x]").onclick=closeModal;
     {const b=m.querySelector("[data-inst]");if(b&&window._bip){b.hidden=false;b.textContent="התקן כאפליקציה";b.onclick=async()=>{try{window._bip.prompt();await window._bip.userChoice}catch(x){}window._bip=null;b.hidden=true}}else if(b&&/iphone|ipad/i.test(navigator.userAgent)&&!window.navigator.standalone){b.hidden=false;b.textContent="איך מתקינים באייפון";b.onclick=()=>toast("בספארי: כפתור השיתוף ← הוסף למסך הבית")}}})});
 /* ============ חיפוש חופשי, השלמת יישובים ורחובות, בדיקת טלפון ============ */
 /* נרמול טקסט לחיפוש: בלי ניקוד וסימני פיסוק, אותיות סופיות כרגילות, יי/וו כפולים כיחידים */
@@ -827,7 +840,7 @@ function renderLogin(){
    <div class="field"><label for="l_name">שם מלא</label><input id="l_name" required></div>
    <div class="field" style="margin-top:10px"><label for="l_pin">קוד כניסה</label><input id="l_pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" pattern="\\d{4,8}" required></div>
    ${loginMsg?`<div class="notice">${esc(loginMsg)}</div>`:""}
-   <div class="mfoot"><button class="btn pri" type="submit">כניסה</button></div></form>`;
+   <div class="mfoot"><button class="btn pri" type="submit">כניסה</button></div><div style="margin-top:22px;text-align:center">${fsPicker()}</div></form>`;
   $("lf").onsubmit=async ev=>{
     ev.preventDefault();
     const nm=$("l_name").value.trim().replace(/\s+/g," "),pin=$("l_pin").value;
