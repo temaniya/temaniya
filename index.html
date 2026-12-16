@@ -258,7 +258,7 @@ function breakdown(o){
   for(const [n,q] of Object.entries(m.qtys||{}))if(SURCH[n])L.push([n+" "+q+" "+SURCH[n].ql+" × "+money(surchP(n,pv)),surchP(n,pv)*q]);
   if(WARE_SURCH[m.ware])L.push([m.ware+" "+(+o.qty||0)+" מנות × "+money(WARE_SURCH[m.ware]),WARE_SURCH[m.ware]*(+o.qty||0)]);
   if(m.drinks)L.push(["שתייה "+(+o.qty||0)+" מנות × "+money(DRINK_PRICE),DRINK_PRICE*(+o.qty||0)]);
-  pastryLines(o).forEach(l=>L.push([l.it.n+" "+l.q+" יח׳"+(l.it.dk?" (מבצע "+l.it.dk+" ב-"+money(l.it.dp)+")":" × "+money(l.it.p)),l.cost]));
+  pastryLines(o).forEach(l=>L.push([pn(l.it)+" "+l.q+" יח׳"+(l.it.dk?" (מבצע "+l.it.dk+" ב-"+money(l.it.dp)+")":" × "+money(l.it.p)),l.cost]));
   if(t.manual!=null)L.push(["התאמה ידנית למחיר כולל",t.manual-t.auto]);
   if(t.stairs)L.push(["מדרגות ללא מעלית, "+Math.abs(parseInt(o.floor,10))+" קומות × "+money(STAIR_FEE),t.stairs]);
   L.push([o.delivery==="איסוף עצמי"?"איסוף עצמי":"משלוח"+(o.city?" ל"+o.city:""),t.fee==null?"דורש תמחור ידני":t.fee]);
@@ -394,8 +394,10 @@ function cityRow(c){c=String(c||"").trim();if(!c)return undefined;const ex=citie
 const cityRowV=(c,pv)=>pv>=PV?cityRow(c):OLD_CITIES.find(x=>x.city===String(c||"").trim());
 function feeFor(o){if(o.delivery==="איסוף עצמי")return 0;const r=cityRowV(o.city,pvOf(o));return o.feeManual!=null&&o.feeManual!==""?+o.feeManual:(r?+r.fee:null)}
 const HALLS=["אולם","בית כנסת"],STAIR_FEE=100;
-const PASTRY=[{n:"פיתה / סלוף / לחוח",p:4},{n:"גלוב",p:2},{n:"ג'חנון קפוא (בצק)",p:5},{n:"ג'חנון קפוא אפוי",p:9},{n:"זלבייה",p:5,dk:3,dp:12},{n:"קובנה גדולה (קוטר 20 ס״מ)",p:35},{n:"קובנה קטנה (קוטר 17 ס״מ)",p:30},{n:"קובנית",p:5},{n:"רבע סבייה",p:35},{n:"סבייה פיתה קטנה",p:10,dk:2,dp:15},{n:"סבייה שלמה",p:130},{n:"לחמנייה",p:3},{n:"חלה גדולה",p:15},{n:"חלה קטנה",p:10},{n:"ביצה (ליחידה)",p:3},{n:"רסק עגבניות 1 ליטר",p:20},{n:"רסק עגבניות 2 ליטר",p:40},{n:"רסק עגבניות 3 ליטר",p:60},{n:"סחוג אדום 150 מ״ל",p:14},{n:"סחוג אדום 270 מ״ל",p:25},{n:"סחוג אדום 500 מ״ל",p:40},{n:"סחוג ירוק 150 מ״ל",p:14},{n:"סחוג ירוק 270 מ״ל",p:25},{n:"סחוג ירוק 500 מ״ל",p:40},{n:"חילבה 500 מ״ל",p:14},{n:"חילבה 1 ליטר",p:25},{n:"חילבה 2 ליטר",p:40},{n:"חילבה 3 ליטר",p:60}];
+const PASTRY=[{n:"פיתה / סלוף / לחוח",p:4},{n:"גלוב",p:2},{n:"ג'חנון קפוא (בצק)",p:5},{n:"ג'חנון קפוא אפוי",p:9},{n:"זלבייה",p:5,dk:3,dp:12},{n:"קובנה גדולה (קוטר 20 ס״מ)",p:35},{n:"קובנה קטנה (קוטר 17 ס״מ)",p:30},{n:"קובנית",p:5},{n:"רבע סבייה",p:35},{n:"סבייה פיתה קטנה",p:10,dk:2,dp:15},{n:"סבייה שלמה",p:130},{n:"לחמנייה",l:"לחמניות",p:3},{n:"חלה גדולה",p:15},{n:"חלה קטנה",p:10},{n:"ביצה (ליחידה)",p:3},{n:"רסק עגבניות 1 ליטר",p:20},{n:"רסק עגבניות 2 ליטר",p:40},{n:"רסק עגבניות 3 ליטר",p:60},{n:"סחוג אדום 150 מ״ל",p:14},{n:"סחוג אדום 270 מ״ל",p:25},{n:"סחוג אדום 500 מ״ל",p:40},{n:"סחוג ירוק 150 מ״ל",p:14},{n:"סחוג ירוק 270 מ״ל",p:25},{n:"סחוג ירוק 500 מ״ל",p:40},{n:"חילבה 500 מ״ל",p:14},{n:"חילבה 1 ליטר",p:25},{n:"חילבה 2 ליטר",p:40},{n:"חילבה 3 ליטר",p:60}];
 const pastryCost=(it,q)=>{q=+q||0;return it.dk?Math.floor(q/it.dk)*it.dp+(q%it.dk)*it.p:it.p*q};
+/* שם לתצוגה. n נשאר המפתח שנשמר בהזמנות */
+const pn=it=>it.l||it.n;
 const pastryLines=o=>PASTRY.filter(it=>+((o.pastry||{})[it.n])>0).map(it=>({it,q:+o.pastry[it.n],cost:pastryCost(it,o.pastry[it.n])}));
 const pastryTotal=o=>pastryLines(o).reduce((a,l)=>a+l.cost,0);
 function readPastry(){const r={};document.querySelectorAll("[data-pq]").forEach(i=>{if(+i.value>0)r[i.dataset.pq]=+i.value});return r}
@@ -1035,7 +1037,7 @@ function openOrderForm(id){
     <div class="field" id="feeF"><label for="f_fee">מחיר משלוח (₪)</label><input id="f_fee" type="number" min="0" value="${esc(o.feeManual)}"></div>
     <div class="field"><label for="f_tm">מחיר כולל ידני (₪)</label><input id="f_tm" type="number" min="0" value="${esc(o.totalManual)}" placeholder="ריק = חישוב אוטומטי"></div>
     <div class="full" id="calc" style="background:var(--accent-soft);border-radius:10px;padding:8px 12px"></div>
-    <div class="full" id="pastryF"><fieldset style="border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 10px"><button type="button" class="btn" id="pastryBtn" aria-expanded="false">🫓 תוספות תימניות</button><span class="c-sub" id="pcount" style="margin-inline-start:8px"></span><div id="mi_pastry" hidden style="margin-top:8px">${PASTRY.map(it=>`<label class="chk" style="min-height:38px;font-size:15px;font-weight:500;gap:8px"><span style="flex:1">${esc(it.n)} <small>(₪${it.p}${it.dk?", "+it.dk+" ב-₪"+it.dp:""})</small></span><input type="number" min="0" data-pq="${esc(it.n)}" value="${esc((o.pastry||{})[it.n]||"")}" aria-label="כמות ${esc(it.n)}" style="width:80px;min-height:34px"></label>`).join("")}</div></fieldset></div>
+    <div class="full" id="pastryF"><fieldset style="border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 10px"><button type="button" class="btn" id="pastryBtn" aria-expanded="false">🫓 תוספות תימניות</button><span class="c-sub" id="pcount" style="margin-inline-start:8px"></span><div id="mi_pastry" hidden style="margin-top:8px">${PASTRY.map(it=>`<label class="chk" style="min-height:38px;font-size:15px;font-weight:500;gap:8px"><span style="flex:1">${esc(pn(it))} <small>(₪${it.p}${it.dk?", "+it.dk+" ב-₪"+it.dp:""})</small></span><input type="number" min="0" data-pq="${esc(it.n)}" value="${esc((o.pastry||{})[it.n]||"")}" aria-label="כמות ${esc(pn(it))}" style="width:80px;min-height:34px"></label>`).join("")}</div></fieldset></div>
     <div class="full" id="menuF" hidden>${Object.entries(MENU).map(([k,g])=>`<fieldset style="border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 10px"><legend style="font-weight:800;font-size:14px">${g.label} <span class="c-sub" id="mc_${k}"></span></legend>${(k==="firsts"||k==="desserts")?`<button type="button" class="btn sm" data-tg="${k}" aria-expanded="false" style="margin-bottom:6px">הצג אפשרויות</button>`:""}<div id="mi_${k}" ${(k==="firsts"||k==="desserts")?"hidden":""}>${g.items.map(it=>`<label class="chk" style="min-height:38px;font-size:15px;font-weight:500;gap:8px"><input type="checkbox" data-m="${k}" value="${esc(it)}" ${((o.menu||{})[k]||[]).includes(it)?"checked":""} style="width:20px;height:20px">${esc(it)}${SURCH[it]?` <small>(+₪${surchP(it,id?pvOf(o):PV)} ${SURCH[it].unit})</small>`:""}${(SURCH[it]||k==="meats")?`<input type="number" min="0" step="${SURCH[it]?SURCH[it].step:1}" data-q="${esc(it)}" value="${esc((((o.menu||{}).qtys)||{})[it]||"")}" placeholder="${SURCH[it]?SURCH[it].ql:"כמות (אופציונלי)"}" aria-label="כמות ${esc(it)}" style="width:80px;min-height:34px;margin-inline-start:auto" hidden>`:""}</label>`).join("")}</div></fieldset>`).join("")}
       <label class="chk" style="min-height:42px;font-size:15px;gap:8px"><input type="checkbox" id="f_drinks" ${(o.menu||{}).drinks?"checked":""}>שתייה (+₪15 למנה)</label>
       <fieldset style="border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 10px"><legend style="font-weight:800;font-size:14px">לחם, מנה אחת לכל סועד <span class="c-sub" id="brSum"></span></legend><div class="fg">${BREADS.map(b=>`<div class="field"><label for="br_${b}">${b}</label><input id="br_${b}" type="number" min="0" inputmode="numeric" data-br="${b}" value="${esc((o.breads||{})[b]||"")}"></div>`).join("")}</div></fieldset></div>
@@ -1270,7 +1272,7 @@ function drawDetail(){
    ${undoInfo(o)?`<div style="margin-top:8px"><button class="btn sm" type="button" data-undo>↶ חזרה שלב אחד (ביטול: ${esc(undoInfo(o).l)})</button></div>`:""}
    ${stageBtns(o)?`<div class="sec">${stageBtns(o)}</div>`:""}
    ${prepDetailHtml(o)}
-   ${pastryLines(o).length?`<div class="sec"><h3>בצקים ונלווים</h3>${pastryLines(o).map(l=>`<div>${esc(l.it.n)} × ${l.q}</div>`).join("")}</div>`:""}
+   ${pastryLines(o).length?`<div class="sec"><h3>בצקים ונלווים</h3>${pastryLines(o).map(l=>`<div>${esc(pn(l.it))} × ${l.q}</div>`).join("")}</div>`:""}
    ${o.menu?`<div class="sec"><h3>תפריט</h3>${Object.entries(MENU).map(([k,g])=>(o.menu[k]||[]).length?`<div style="margin-bottom:4px"><b>${g.label}:</b> ${esc(o.menu[k].join(", "))}</div>`:"").join("")}${o.menu.ware?`<div><b>כלים:</b> ${esc(o.menu.ware)}</div>`:""}${o.menu.drinks?`<div><b>שתייה:</b> כן</div>`:""}${Object.entries(o.menu.qtys||{}).map(([n,q])=>`<div>${esc(n)}: ${esc(q)} ${SURCH[n]?SURCH[n].ql:""}</div>`).join("")}</div>`:""}
    ${o.packaging?`<div class="c-big" style="margin-top:6px;display:flex;align-items:center;gap:8px;color:${packCol(o.packaging)}">${packIcon(o.packaging,30)}אריזה: ${esc(o.packaging)}</div>`:""}
    ${o.breads&&Object.keys(o.breads).length?`<div class="sec"><h3>לחם</h3>${Object.entries(o.breads).map(([k,q])=>`<div>${esc(k)} × ${esc(q)}</div>`).join("")}</div>`:""}
@@ -2186,7 +2188,7 @@ function prepItems(o){
   }else if(isMeatO(o)){
     const br=o.breads||{};
     [["לחוח","b_l","לחוח"],["פיתה תימנית","b_p","פיתה"],["סלוף","b_s","סלוף"]].forEach(([k,key,l])=>{if(+br[k]>0)add(key,l,"bakery",+br[k])});
-    if(+br["לחמניות"]>0)add("b_r","לחמניות מעמית, לא מהמאפייה","corridor",+br["לחמניות"],{amit:true});
+    if(+br["לחמניות"]>0)add("b_r","לחמניות","corridor",+br["לחמניות"],{amit:true});
     if(eq){const r=tRow(T_MEAT,q);
       add("kalk","קלקרים","kitchen",null,Object.assign({man:true},E));
       add("tongs","מלקחיים","kitchen",r?r[2]:null,Object.assign({man:!r},E));
@@ -2195,7 +2197,7 @@ function prepItems(o){
     }
     if(wantDispO(o))add("dmeat","חד פעמי למנות בשריות"+(wareOf(o)==="חד\"פ מהודר"?" (מהודר)":""),"kitchen",null,{man:true,edit:true,disp:true});
   }
-  pastryLines(o).forEach((l,i)=>add("p"+i,l.it.n,"bakery",l.q));
+  pastryLines(o).forEach((l,i)=>add("p"+i,pn(l.it),"bakery",l.q));
   const ov=trk(o.id).eqQty||{};
   return L.map(it=>{const has=it.edit&&hasOwn(ov,it.key)&&ov[it.key]!==null&&ov[it.key]!=="";return Object.assign(it,{qty:has?Math.max(0,+ov[it.key]||0):it.base,edited:has})});
 }
@@ -2374,7 +2376,7 @@ function loadRows(o){
 }
 function lgIcon(k,rows){
   if(k!=="bake")return LG_SVG[k];
-  const p=rows.some(r=>/^b_[lps]$/.test(r.key)),rl=rows.some(r=>r.key==="b_r");
+  const p=rows.some(r=>/^b_[lps]$/.test(r.key)),rl=rows.some(r=>r.key==="b_r"||r.label==="לחמניות");
   return (p?LG_SVG.pita:"")+(rl||!p?LG_SVG.roll:"");
 }
 function lgState(o){
