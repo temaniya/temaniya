@@ -947,7 +947,7 @@ document.addEventListener("click",async e=>{
     if(await confirmDlg("כל הפעולות שבוצעו בהזמנה יימחקו: העמסה, יציאה, הגעה, תשלומים, איסוף, החזרת ציוד וקבצי גישה. ההזמנה תחזור למצב חדש. האם מאשר?",{ok:"אפס הזמנה",cancel:"ביטול",danger:true})){
       if(o.closedAt){try{await db.doc("orders/"+o.id).update({closedAt:null,closedBy:null})}catch(err){toast("נכשל: "+((err&&err.message)||""),true);return}}
       askedClose.delete(o.id);
-      await updTrack(o.id,()=>({readyAt:null,loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,leftAt:null,leftDriverId:null,arrivedAt:null,payments:[],returnedAt:null,returnChecks:null,returnMissing:null,retQty:null,eqMissing:null,eqLog:null,returnedBy:null,noEquip:null,pickupAt:null,pickupDriverId:null,vehicleId:null,access:[],accessNote:"",customerPhoto:false,custMsg:null}));
+      await updTrack(o.id,()=>({readyAt:null,loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,leftAt:null,leftDriverId:null,arrivedAt:null,payments:[],returnedAt:null,returnChecks:null,returnMissing:null,retQty:null,eqMissing:null,eqLog:null,returnedBy:null,noEquip:null,pickupAt:null,pickupDriverId:null,vehicleId:null,access:[],accessNote:"",customerPhoto:false,custMsg:null,eta:null}));
       notify(`${fullName(me)} איפס מאפס את הזמנה מספר ${o.num}`,{orderId:o.id,userIds:o.assigneeId?[o.assigneeId]:[]});toast("ההזמנה אופסה");if(detailId===o.id)drawDetail()}return}
   if(b=g("data-restore")){e.stopPropagation();const o=orders.get(b.dataset.restore);
     if(await confirmDlg("ההזמנה תופעל מחדש ותעבור למסך ההזמנות הראשי. האם מאשר?",{ok:"אישור",cancel:"ביטול"})){
@@ -1155,6 +1155,17 @@ function custMsgText(o){
   if(JSON.stringify(o.menu||{}).includes("שניצל"))t+="\n\nאת השניצלים אי אפשר לשמור בקלקר בלי לפגוע במרקם, ולכן מומלץ לחמם אותם חימום קל לפני ההגשה.";
   return t;
 }
+/* שעת הגעה משוערת למשרד: מחושבת לבד, הנהג לא מקליד. זמן נסיעה לפי העיר (טבלת המשלוחים),
+   ואם יש לפני ההזמנה עצירות בקו שעוד לא הגיעו אליהן: עוד 10 דקות לכל עצירה ועוד הפרש הנסיעה בין הערים (לפחות 5 דקות) */
+const ETA_STOP_MIN=10;
+function etaCalc(o,now){
+  const did=o.assigneeId||(trk(o.id).leftDriverId)||(me&&me.id);
+  const line=routeFor(did,o.date).filter(x=>!isPickO(x)&&(x.id===o.id||!trk(x.id).arrivedAt));
+  const i=line.findIndex(x=>x.id===o.id),ahead=i<0?[o]:line.slice(0,i+1);
+  let mins=cityMins(ahead[0].city);
+  for(let k=1;k<ahead.length;k++)mins+=ETA_STOP_MIN+Math.max(5,Math.abs(cityMins(ahead[k].city)-cityMins(ahead[k-1].city)));
+  return {time:hhmm(now+mins*6e4),mins,stops:ahead.length,at:now,auto:true};
+}
 function custMsgDlg(o,left){
   const phs=[...new Set((o.phones||[]).map(p=>ilPhone(p)).filter(p=>p&&p.startsWith("05")))];
   const d=document.createElement("div");d.className="ov";d.style.zIndex=60;
@@ -1192,7 +1203,7 @@ function drawDetail(){
    <div style="display:flex;flex-direction:column;align-items:center;width:100%">${drv?`<div class="c-drv" style="background:${esc(drv.color||"#8A7767")};margin-top:6px">${esc(fullName(drv))}<small>${esc(vehLabel(veh)||"ללא רכב")}</small></div>`:""}
    ${veh?(veh.photo?`<img class="avatar" style="width:64px;height:64px;display:block;align-self:center;margin-top:8px;cursor:zoom-in" data-big="${esc(veh.photo)}" ${msrc(veh.photo)} alt="${esc(vehLabel(veh))}">`:`<span class="avatar" style="width:64px;height:64px;align-self:center;margin-top:8px;font-size:12px">רכב</span>`):""}${isDriver()&&act&&drv?`<button class="btn sm" type="button" data-chveh style="margin-top:8px;align-self:center;min-height:28px;padding:0 10px;font-size:13px">שינוי רכב</button>`:""}</div>
    <div class="c-name" style="text-align:center;margin-top:12px">שם הלקוח: ${esc(o.first)} ${esc(o.last)}</div>${phones.length?`<div class="call" style="margin-top:4px">${phones.map(p=>`<a href="tel:${esc(String(p).replace(/[^\d+]/g,""))}">📞 ${esc(p)}</a>`).join("")}</div>`:""}
-   ${isDriver()&&act&&!isPickO(o)&&!isClosed(o)?`<button class="btn" type="button" data-cmsg style="margin-top:8px;width:100%">💬 הודעה ללקוח שיצאנו לדרך</button>`:""}${t.custMsg&&t.custMsg.at?`<div class="c-sub" style="margin-top:4px">הודעה ללקוח נפתחה ב${t.custMsg.via==="sms"?"-SMS":"וואטסאפ"} ${hhmm(t.custMsg.at)} · ${esc(fullName(users.get(t.custMsg.by))||"")}</div>`:""}
+   ${isDriver()&&act&&!isPickO(o)&&!isClosed(o)?`<button class="btn" type="button" data-cmsg style="margin-top:8px;width:100%">💬 הודעה ללקוח שיצאנו לדרך</button>`:""}${!isPickO(o)&&t.leftAt&&!t.arrivedAt&&t.eta&&t.eta.time?`<div class="c-sub" style="margin-top:4px"><b>הגעה משוערת: בסביבות ${esc(t.eta.time)}</b> · הערכה של האפליקציה לפי העיר וסדר העצירות</div>`:""}${t.custMsg&&t.custMsg.at?`<div class="c-sub" style="margin-top:4px">הודעה ללקוח נפתחה ב${t.custMsg.via==="sms"?"-SMS":"וואטסאפ"} ${hhmm(t.custMsg.at)} · ${esc(fullName(users.get(t.custMsg.by))||"")}</div>`:""}
    <div class="c-sub" style="margin-top:8px">סכום ${money(tt.total)} · שולם ${money(paid)}${tt.total-paid>0.5?` · <b style="color:var(--bad)">יתרה ${money(tt.total-paid)}</b>`:""}${isStaff()?`<div style="margin-top:6px"><button class="btn sm" type="button" data-tm>✎ עריכת מחיר כולל</button>${tt.manual!=null?` <span class="c-sub">(מחיר ידני, החישוב האוטומטי: ${money(tt.auto)})</span>`:""}</div>`:""}</div>
    ${o.photoUrl?`<div class="sec"><h3>צילום הזמנה</h3><img data-big="${esc(o.photoUrl)}" ${msrc(o.photoUrl)} style="max-width:100%;max-height:160px;border-radius:10px;cursor:zoom-in" alt="צילום הזמנה"></div>`:""}
    <div class="steps">
@@ -1291,7 +1302,7 @@ async function undoStep(o){
   }
   else if(s.k==="returned")patch=()=>({returnedAt:null,returnChecks:null,returnMissing:null,returnedBy:null,noEquip:null,retQty:null,eqMissing:null,eqLog:null});
   else if(s.k==="arrived")patch=c=>Object.assign({arrivedAt:null},c.noEquipAuto?CLR_NEQ:{});
-  else if(s.k==="left")patch=()=>({leftAt:null,leftDriverId:null});
+  else if(s.k==="left")patch=()=>({leftAt:null,leftDriverId:null,eta:null});
   else patch=c=>Object.assign({loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null},isPickO(o)?{leftAt:null,leftDriverId:null}:{},isPickO(o)&&c.noEquipAuto?CLR_NEQ:{});
   await updTrack(o.id,patch);
   askedClose.delete(o.id);
@@ -1505,11 +1516,13 @@ async function doStep(o,k){
     if(r.miss.length)notify(`חוסר בהעמסה בהזמנה מספר ${o.num}, לפני יציאה: ${r.missTxt.join(", ")}.${ok?"":" צריך אישור של המשרד בלוח ההכנה"}`,{orderId:o.id,push:true});
     if(!ok)toast("נשמר. המשרד קיבל התראה על החוסר ויאשר אותו");
   }else if(k==="left"){
-    await updTrack(o.id,()=>({leftAt:now,leftDriverId:me.id}));
-    notify(`הנהג ${fullName(me)} יצא לדרך עם הזמנה מספר ${o.num}. זמן הגעה משוער כ-${cityMins(o.city)} דקות (הערכה לפי העיר)`,{orderId:o.id});
+    const eta=etaCalc(o,now);
+    await updTrack(o.id,()=>({leftAt:now,leftDriverId:me.id,eta}));
+    notify(`הנהג ${fullName(me)} יצא לדרך עם הזמנה מספר ${o.num}. הגעה משוערת בסביבות ${eta.time} (עוד כ-${eta.mins} דקות${eta.stops>1?", עצירה "+eta.stops+" בקו":""}, הערכה של האפליקציה)`,{orderId:o.id});
     custMsgDlg(o,true);
   }else if(k==="arrived"){
-    await updTrack(o.id,()=>Object.assign({arrivedAt:now},NEQ(o)));if(noEquipO(o))afterProgress(o);notify(`הנהג ${fullName(me)} הגיע ליעד של הזמנה מספר ${o.num}`,{orderId:o.id});
+    await updTrack(o.id,()=>Object.assign({arrivedAt:now},NEQ(o)));if(noEquipO(o))afterProgress(o);
+    routeFor(o.assigneeId||me.id,o.date).filter(x=>x.id!==o.id&&!isPickO(x)&&trk(x.id).leftAt&&!trk(x.id).arrivedAt).forEach(x=>{const e=etaCalc(x,now);updTrack(x.id,()=>({eta:e}))});notify(`הנהג ${fullName(me)} הגיע ליעד של הזמנה מספר ${o.num}`,{orderId:o.id});
   }else if(k==="paid"){payDlg(o);return}
   else if(k==="returned"){await returnEquip(o);return}
   if(detailId===o.id)drawDetail();
@@ -1932,7 +1945,7 @@ function checkPrep(){
 }
 setInterval(checkPrep,30000);setTimeout(checkPrep,4000);
 
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-rstg]");if(!b||!isAdmin())return;e.stopPropagation();const o=orders.get(b.dataset.rstg);if(!o)return;if(await confirmDlg("שלבי ההזמנה יאופסו: הכנה, מוכן, ירד למשלוח, העמסה, יציאה והגעה. תשלומים ואיסוף ציוד לא ישתנו. האם לאשר?",{ok:"אפס שלבים",cancel:"ביטול",danger:true}))await updTrack(o.id,()=>({prepStartAt:null,readyAt:null,downAt:null,loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,leftAt:null,leftDriverId:null,arrivedAt:null}))});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-rstg]");if(!b||!isAdmin())return;e.stopPropagation();const o=orders.get(b.dataset.rstg);if(!o)return;if(await confirmDlg("שלבי ההזמנה יאופסו: הכנה, מוכן, ירד למשלוח, העמסה, יציאה והגעה. תשלומים ואיסוף ציוד לא ישתנו. האם לאשר?",{ok:"אפס שלבים",cancel:"ביטול",danger:true}))await updTrack(o.id,()=>({prepStartAt:null,readyAt:null,downAt:null,loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,leftAt:null,leftDriverId:null,arrivedAt:null,eta:null}))});
 /* ============ kitchen ============ */
 /* שלב 6: מסכי מטבח. "היום" לפי שעת ירידה עם רשימות ההכנה, ו"הזמנות עתידיות" לפי יום ולפי שבוע.
    הזמנה שממתינה לאישור לא מופיעה ב"היום" ובסיכום, רק בהזמנות העתידיות, מסומנת כלא מאושרת (לפי האפיון).
