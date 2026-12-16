@@ -793,7 +793,7 @@ function customerByPhone(p){
 function renderLogin(){
   $("app").innerHTML=`<form class="login" id="lf" autocomplete="off"><h2>כניסה</h2>
    <div class="field"><label for="l_name">שם מלא</label><input id="l_name" required></div>
-   <div class="field" style="margin-top:10px"><label for="l_pin">קוד בן 4 ספרות</label><input id="l_pin" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" required></div>
+   <div class="field" style="margin-top:10px"><label for="l_pin">קוד כניסה</label><input id="l_pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" pattern="\\d{4,8}" required></div>
    ${loginMsg?`<div class="notice">${esc(loginMsg)}</div>`:""}
    <div class="mfoot"><button class="btn pri" type="submit">כניסה</button></div></form>`;
   $("lf").onsubmit=async ev=>{
@@ -808,7 +808,7 @@ function renderLogin(){
       if(info.active===false){blocked=true;needLogin=false;render();return}
       const a=await sb.auth.signInWithPassword({email:info.email,password:pinPw(pin)});
       if(a.error){loginMsg="שם או קוד שגויים";render();return}
-      loginMsg="";needLogin=false;if(a.data&&a.data.user)ls("tmn_uid",a.data.user.id);startData();
+      loginMsg="";needLogin=false;if(a.data&&a.data.user)ls("tmn_uid",a.data.user.id);ls("tmn_short",pin.length<6?"1":"0");startData();
     }catch(e){loginMsg="שגיאת חיבור, נסו שוב";render()}
   };
 }
@@ -1530,7 +1530,7 @@ function renderUsers(){
   l.sort((a,b)=>fullName(a).localeCompare(fullName(b),"he"));
   $("app").innerHTML=`<div class="bar"><button class="btn pri" id="addUser" type="button">הוספת משתמש</button></div>
    <div class="bar">${defs.map(([k,lb])=>`<button class="chip" type="button" data-uf="${esc(k)}" aria-pressed="${ufilter.has(k)}">${lb}</button>`).join("")}</div>
-   <div class="notice" style="font-weight:500">הכניסה לאפליקציה היא בשם מלא וקוד בן 4 ספרות. כל משתמש צריך גם להיות מוזמן לאפליקציה: נהג ומטבח כמשתתף, משרד כעורך.</div>
+   <div class="notice" style="font-weight:500">הכניסה לאפליקציה היא בשם מלא וקוד: 4 ספרות לנהג, מטבח ומאפייה, ו־6 ספרות לאדמין ולמשרד. כל משתמש צריך גם להיות מוזמן לאפליקציה: נהג ומטבח כמשתתף, משרד כעורך.</div>
    <div class="tw"><table class="tbl"><thead><tr><th>תמונה</th><th>שם פרטי</th><th>שם משפחה</th><th>קוד</th><th>טלפון</th><th>תאריך לידה</th><th>סוג</th><th>צבע</th><th></th></tr></thead><tbody>
    ${l.map(u=>`<tr class="${u.active===false?"gone":""}"><td>${u.photo?`<img class="avatar" ${msrc(u.photo)} alt="">`:`<span class="avatar">${esc(initials(u))}</span>`}</td><td>${esc(u.first)}</td><td>${esc(u.last)}</td><td>${u.pinHash?"••••":""}</td><td style="direction:ltr;text-align:right">${esc(fmtPhone(u.phone))}</td><td>${esc(fmtBirth(u.birth))}</td><td>${esc(u.type||"")}</td><td><span class="dot" style="background:${esc(u.color||"#ccc")}"></span></td>
    <td style="white-space:nowrap"><button class="ib" type="button" data-ue="${esc(u.id)}" aria-label="עריכה">✏️</button> <button class="ib" type="button" data-ud="${esc(u.id)}" aria-label="מחיקה">🗑️</button></td></tr>`).join("")||`<tr><td colspan="9" class="empty">אין משתמשים</td></tr>`}
@@ -1552,7 +1552,7 @@ function openUserForm(id){
   openModal(`${xBtn}<h2>${id?"עריכת משתמש":"הוספת משתמש"}</h2><form id="uf" autocomplete="off"><div class="fg">
    <div class="field"><label for="u_first">שם פרטי</label><input id="u_first" value="${esc(u.first)}"></div>
    <div class="field"><label for="u_last">שם משפחה</label><input id="u_last" value="${esc(u.last)}"></div>
-   <div class="field"><label for="u_pin">קוד כניסה (4 ספרות)</label><input id="u_pin" type="password" inputmode="numeric" maxlength="4" placeholder="${id&&u.pinHash?"•••• (השאר ריק לשמירת הקיים)":""}"></div>
+   <div class="field"><label for="u_pin">קוד כניסה (אדמין ומשרד: 6 ספרות)</label><input id="u_pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="${id&&u.pinHash?"•••• (השאר ריק לשמירת הקיים)":""}"></div>
    <div class="field"><label for="u_phone">טלפון</label><input id="u_phone" type="tel" value="${esc(fmtPhone(u.phone))}"></div>
    <div class="field"><label for="u_birth">תאריך לידה</label>${dateField("u_birth",u.birth,true)}</div>
    <div class="field"><label for="u_type">סוג משתמש</label><input id="u_type" list="tl" value="${esc(u.type)}" placeholder="בחר או הקלד חדש ולחץ Enter"><datalist id="tl">${allTypes().map(t=>`<option value="${esc(t)}">`).join("")}</datalist></div>
@@ -1579,13 +1579,13 @@ function openUserForm(id){
         vehicleId:$("u_type").value.trim()==="נהג"?$("u_veh").value:"",color,photo};
       const pin=$("u_pin").value.trim();
       if(pin){
-        if(!/^\d{4}$/.test(pin)){toast("הקוד חייב להיות 4 ספרות",true);return}
+        const longPin=/^(אדמין|משרד)$/.test($("u_type").value.trim());if(longPin?!/^\d{6,8}$/.test(pin):!/^\d{4,8}$/.test(pin)){toast(longPin?"לאדמין ולמשרד הקוד חייב להיות 6 עד 8 ספרות":"הקוד חייב להיות 4 עד 8 ספרות",true);return}
         rec.pinHash="set";
       }
       try{
-        if(id){await db.doc("users/"+id).update(rec);if(pin)await sbSetPin(id,pin)}
+        if(id){await db.doc("users/"+id).update(rec);if(pin){await sbSetPin(id,pin);if(me&&id===me.id)ls("tmn_short",pin.length<6?"1":"0")}}
         else{
-          if(!pin){toast("חובה להגדיר קוד בן 4 ספרות למשתמש חדש",true);return}
+          if(!pin){toast("חובה להגדיר קוד כניסה למשתמש חדש",true);return}
           const nu=await sbCreateUser(pin);
           await db.doc("users/"+nu.uid).set(Object.assign(rec,{authEmail:nu.email,active:true,createdAt:Date.now()}));
         }
@@ -2603,7 +2603,7 @@ async function startData(offlineUid){
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")db.resync(true)});
   window.addEventListener("online",()=>db.resync(true));
   setInterval(()=>{if(document.visibilityState==="visible")db.resync(false)},120000);
-  const wait=setInterval(()=>{if(loaded.users){clearInterval(wait);const u=users.get(authUid);if(!u||u.active===false)blocked=true;else{me=u;setTimeout(pushResync,3000)}bindChecked=true;render()}},150);
+  const wait=setInterval(()=>{if(loaded.users){clearInterval(wait);const u=users.get(authUid);if(!u||u.active===false)blocked=true;else{me=u;setTimeout(pushResync,3000)}bindChecked=true;render();if(me&&isStaff()&&ls("tmn_short")==="1")setTimeout(()=>toast(isAdmin()?"הקוד שלך קצר. כדי לשמור על האפליקציה, החלף אותו לקוד בן 6 ספרות במסך משתמשים":"הקוד שלך קצר. כדי לשמור על האפליקציה, בקש מהאדמין קוד בן 6 ספרות",true),800)}},150);
 }
 (async()=>{
   render();
