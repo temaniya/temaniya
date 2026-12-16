@@ -399,6 +399,8 @@ const pastryCost=(it,q)=>{q=+q||0;return it.dk?Math.floor(q/it.dk)*it.dp+(q%it.d
 /* שם לתצוגה. n נשאר המפתח שנשמר בהזמנות */
 const pn=it=>it.l||it.n;
 const pastryLines=o=>PASTRY.filter(it=>+((o.pastry||{})[it.n])>0).map(it=>({it,q:+o.pastry[it.n],cost:pastryCost(it,o.pastry[it.n])}));
+/* לחמניות שהוזמנו גם בלחם וגם כתוספת: מוצגות בשורה אחת בפרטי ההזמנה. מחזיר את כמות התוספת אם יש גם לחמניות בלחם, אחרת 0 */
+const rollsJoin=o=>{const p=+((o.pastry||{})["לחמנייה"])||0,b=+((o.breads||{})["לחמניות"])||0;return p>0&&b>0?p:0};
 const pastryTotal=o=>pastryLines(o).reduce((a,l)=>a+l.cost,0);
 function readPastry(){const r={};document.querySelectorAll("[data-pq]").forEach(i=>{if(+i.value>0)r[i.dataset.pq]=+i.value});return r}
 const PICK_HOURS=Array.from({length:14},(_,i)=>pad(7+i)+":00");
@@ -1272,10 +1274,10 @@ function drawDetail(){
    ${undoInfo(o)?`<div style="margin-top:8px"><button class="btn sm" type="button" data-undo>↶ חזרה שלב אחד (ביטול: ${esc(undoInfo(o).l)})</button></div>`:""}
    ${stageBtns(o)?`<div class="sec">${stageBtns(o)}</div>`:""}
    ${prepDetailHtml(o)}
-   ${pastryLines(o).length?`<div class="sec"><h3>בצקים ונלווים</h3>${pastryLines(o).map(l=>`<div>${esc(pn(l.it))} × ${l.q}</div>`).join("")}</div>`:""}
+   ${(()=>{const pl=pastryLines(o).filter(l=>!(rollsJoin(o)&&l.it.n==="לחמנייה"));return pl.length?`<div class="sec"><h3>בצקים ונלווים</h3>${pl.map(l=>`<div>${esc(pn(l.it))} × ${l.q}</div>`).join("")}</div>`:""})()}
    ${o.menu?`<div class="sec"><h3>תפריט</h3>${Object.entries(MENU).map(([k,g])=>(o.menu[k]||[]).length?`<div style="margin-bottom:4px"><b>${g.label}:</b> ${esc(o.menu[k].join(", "))}</div>`:"").join("")}${o.menu.ware?`<div><b>כלים:</b> ${esc(o.menu.ware)}</div>`:""}${o.menu.drinks?`<div><b>שתייה:</b> כן</div>`:""}${Object.entries(o.menu.qtys||{}).map(([n,q])=>`<div>${esc(n)}: ${esc(q)} ${SURCH[n]?SURCH[n].ql:""}</div>`).join("")}</div>`:""}
    ${o.packaging?`<div class="c-big" style="margin-top:6px;display:flex;align-items:center;gap:8px;color:${packCol(o.packaging)}">${packIcon(o.packaging,30)}אריזה: ${esc(o.packaging)}</div>`:""}
-   ${o.breads&&Object.keys(o.breads).length?`<div class="sec"><h3>לחם</h3>${Object.entries(o.breads).map(([k,q])=>`<div>${esc(k)} × ${esc(q)}</div>`).join("")}</div>`:""}
+   ${o.breads&&Object.keys(o.breads).length?`<div class="sec"><h3>לחם</h3>${Object.entries(o.breads).map(([k,q])=>`<div>${esc(k)} × ${esc(k==="לחמניות"&&rollsJoin(o)?(+q||0)+rollsJoin(o):q)}</div>`).join("")}</div>`:""}
    ${invHtml(o,act)}
    ${o.notes?`<div class="sec"><h3>הערות</h3><div style="white-space:pre-wrap">${esc(o.notes)}</div></div>`:""}
    <div class="sec"><h3>פירוט חשבון</h3>${breakdownHtml(o)}</div>
