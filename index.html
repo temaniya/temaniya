@@ -2167,6 +2167,7 @@ function soupBread(o){
 }
 /* כל הפריטים של הזמנה. qty=null פירושו שהמשרד צריך למלא ידנית (קלקרים, חד פעמי לבשרי, או מעל הטבלה) */
 function prepItems(o){
+  const rollsP=+((o.pastry||{})["לחמנייה"])||0;
   const q=+o.qty||0,eq=!noEquipO(o)&&o.type!=="שבת חתן"&&o.type!=="בצקים",L=[];
   const add=(key,label,st,base,f={})=>L.push(Object.assign({key,label,st,base,ret:false,man:false,amit:false,edit:false},f));
   const E={ret:true,edit:true};
@@ -2188,7 +2189,7 @@ function prepItems(o){
   }else if(isMeatO(o)){
     const br=o.breads||{};
     [["לחוח","b_l","לחוח"],["פיתה תימנית","b_p","פיתה"],["סלוף","b_s","סלוף"]].forEach(([k,key,l])=>{if(+br[k]>0)add(key,l,"bakery",+br[k])});
-    if(+br["לחמניות"]>0)add("b_r","לחמניות","corridor",+br["לחמניות"],{amit:true});
+    if((+br["לחמניות"]||0)+rollsP>0)add("b_r","לחמניות","corridor",(+br["לחמניות"]||0)+rollsP,{amit:true});
     if(eq){const r=tRow(T_MEAT,q);
       add("kalk","קלקרים","kitchen",null,Object.assign({man:true},E));
       add("tongs","מלקחיים","kitchen",r?r[2]:null,Object.assign({man:!r},E));
@@ -2197,7 +2198,9 @@ function prepItems(o){
     }
     if(wantDispO(o))add("dmeat","חד פעמי למנות בשריות"+(wareOf(o)==="חד\"פ מהודר"?" (מהודר)":""),"kitchen",null,{man:true,edit:true,disp:true});
   }
-  pastryLines(o).forEach((l,i)=>add("p"+i,pn(l.it),"bakery",l.q));
+  /* לחמניות מהתוספות הן אותו מוצר כמו לחמניות לבשרי: שורה אחת "לחמניות". האינדקס של שאר התוספות לא זז */
+  pastryLines(o).forEach((l,i)=>{if(l.it.n!=="לחמנייה")add("p"+i,pn(l.it),"bakery",l.q)});
+  if(!isMeatO(o)&&rollsP>0)add("b_r","לחמניות","corridor",rollsP,{amit:true});
   const ov=trk(o.id).eqQty||{};
   return L.map(it=>{const has=it.edit&&hasOwn(ov,it.key)&&ov[it.key]!==null&&ov[it.key]!=="";return Object.assign(it,{qty:has?Math.max(0,+ov[it.key]||0):it.base,edited:has})});
 }
