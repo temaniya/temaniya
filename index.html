@@ -90,6 +90,9 @@ nav{display:flex;gap:6px;overflow-x:auto;max-width:1100px;margin:6px auto 0;padd
 .call a,.navb{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;font-weight:800;text-decoration:none;padding:0 12px}
 .call{display:flex;gap:8px;flex-wrap:wrap}.call a{flex:1;min-width:140px;background:#2E7D4F;color:#fff;direction:ltr}
 .navb{background:#33CCFF;color:#04293A}
+.msgb{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;font-weight:800;text-decoration:none;padding:0 12px;flex:1;min-width:130px;color:#fff}.msgb.wa{background:#1FA855}.msgb.sm{background:#5B6B7A}
+.lnchip{display:inline-block;background:var(--accent-soft);color:var(--ink);border:1px solid var(--accent);border-radius:999px;padding:2px 10px;font-weight:700;font-size:14px}
+.ro a.qk{flex:none;min-width:44px;min-height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px}.ro a.qk.w{background:#33CCFF}.ro a.qk.c{background:#2E7D4F}
 .chk{display:flex;gap:12px;align-items:center;min-height:50px;font-size:18px;font-weight:700;border-bottom:1px solid var(--line)}
 .chk input{width:26px;height:26px}
 .media{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}
@@ -449,7 +452,7 @@ function notifyAll(text,o,push){notify(text,{roles:ALL_ROLES,userIds:o&&o.assign
 /* push: למי ההתראה מצלצלת גם בטלפון כשהאפליקציה סגורה. true = לאותם נמענים, או {roles,userIds}. בלי push = רק בתוך האפליקציה */
 const pushTo=(roles,uids)=>{const r=(roles||[]).filter(Boolean),u=(uids||[]).filter(Boolean);return r.length||u.length?{roles:r,userIds:u}:null};
 function orderStartMs(o){const d=parseD(o.date);if(isNaN(d.getTime()))return null;const w=winStart(o.window);return d.getTime()+(w!=null?w:0)*60000}
-const FIELD_LBL={first:"שם פרטי",last:"שם משפחה",phones:"טלפונים",city:"עיר",street:"רחוב",houseNo:"מספר בית",building:"סוג מבנה",floor:"קומה",apt:"דירה",elevator:"מעלית",stairs:"מדרגות",date:"תאריך",window:"שעות אספקה",type:"סוג הזמנה",qty:"כמות מנות",price:"מחיר",packaging:"אריזה",eventType:"סוג אירוע",pastry:"בצקים ונלווים",menu:"תפריט",rice:"אורז",feeManual:"דמי משלוח ידניים",photoUrl:"צילום הזמנה",totalManual:"מחיר כולל ידני",delivery:"משלוח או איסוף",status:"מצב ההזמנה",stage:"שלב",assigneeId:"נהג משובץ",vehicleId:"רכב",cancelLate:"ביטול מאוחר",cancelledAt:"זמן ביטול",cancelledBy:"ביטל",closedAt:"נסגרה",closedBy:"סגר",stageAt:"זמן שינוי שלב",stageBy:"שינה שלב",payments:"תשלומים",prepStartAt:"התחלת הכנה",readyAt:"מוכן",downAt:"ירד למשלוח",loadStartAt:"התחלת העמסה",loadAt:"הועמס",loadChecks:"רשימת העמסה",loadMissing:"חסר בהעמסה",leftAt:"יצא לדרך",leftDriverId:"נהג שיצא",arrivedAt:"הגיע ליעד",returnedAt:"הציוד הוחזר",returnedBy:"החזיר ציוד",returnChecks:"רשימת החזרה",returnMissing:"חסר בהחזרה",noEquip:"ללא ציוד",pickupAt:"יצא לאסוף ציוד",pickupDriverId:"נהג שאוסף",access:"קבצי גישה",accessNote:"הערת גישה",customerPhoto:"צילום לקוח",kind:"סוג הזמנה",pickEquip:"ציוד באיסוף עצמי",ware:"חד פעמי",breads:"חלוקת מאפים",invName:"שם לחשבונית",invDetails:"מה לפרט בחשבונית",notes:"הערות",pv:"גרסת מחירון",noEquipAuto:"ללא ציוד (אוטומטי)",eqQty:"כמויות ציוד",eqChg:"שינוי כמויות אחרי התחלת הכנה",loadMiss:"חוסר בהעמסה",loadMissOk:"אישור חוסר בהעמסה",retQty:"כמה ציוד חזר",eqMissing:"ציוד שלא חזר",eqLog:"ציוד חסר שחזר או נסגר",amitAt:"לחמניות מעמית הוזמנו",amitBy:"סימן הזמנת לחמניות",prepChg:"שינוי ברשימת ההכנה"};
+const FIELD_LBL={first:"שם פרטי",last:"שם משפחה",phones:"טלפונים",city:"עיר",street:"רחוב",houseNo:"מספר בית",building:"סוג מבנה",floor:"קומה",apt:"דירה",elevator:"מעלית",stairs:"מדרגות",date:"תאריך",window:"שעות אספקה",type:"סוג הזמנה",qty:"כמות מנות",price:"מחיר",packaging:"אריזה",eventType:"סוג אירוע",pastry:"בצקים ונלווים",menu:"תפריט",rice:"אורז",feeManual:"דמי משלוח ידניים",photoUrl:"צילום הזמנה",totalManual:"מחיר כולל ידני",delivery:"משלוח או איסוף",status:"מצב ההזמנה",stage:"שלב",assigneeId:"נהג משובץ",vehicleId:"רכב",cancelLate:"ביטול מאוחר",cancelledAt:"זמן ביטול",cancelledBy:"ביטל",closedAt:"נסגרה",closedBy:"סגר",stageAt:"זמן שינוי שלב",stageBy:"שינה שלב",payments:"תשלומים",prepStartAt:"התחלת הכנה",readyAt:"מוכן",downAt:"ירד למשלוח",loadStartAt:"התחלת העמסה",loadAt:"הועמס",loadChecks:"רשימת העמסה",loadMissing:"חסר בהעמסה",leftAt:"יצא לדרך",leftDriverId:"נהג שיצא",arrivedAt:"הגיע ליעד",returnedAt:"הציוד הוחזר",returnedBy:"החזיר ציוד",returnChecks:"רשימת החזרה",returnMissing:"חסר בהחזרה",noEquip:"ללא ציוד",pickupAt:"יצא לאסוף ציוד",pickupDriverId:"נהג שאוסף",access:"קבצי גישה",accessNote:"הערת גישה",inv:"חשבונית שהנהג רשם",custMsg:"הודעה ללקוח",customerPhoto:"צילום לקוח",kind:"סוג הזמנה",pickEquip:"ציוד באיסוף עצמי",ware:"חד פעמי",breads:"חלוקת מאפים",invName:"שם לחשבונית",invDetails:"מה לפרט בחשבונית",notes:"הערות",pv:"גרסת מחירון",noEquipAuto:"ללא ציוד (אוטומטי)",eqQty:"כמויות ציוד",eqChg:"שינוי כמויות אחרי התחלת הכנה",loadMiss:"חוסר בהעמסה",loadMissOk:"אישור חוסר בהעמסה",retQty:"כמה ציוד חזר",eqMissing:"ציוד שלא חזר",eqLog:"ציוד חסר שחזר או נסגר",amitAt:"לחמניות מעמית הוזמנו",amitBy:"סימן הזמנת לחמניות",prepChg:"שינוי ברשימת ההכנה"};
 const askedClose=new Set();
 async function closeOrder(o){
   if(!isStaff()||!readyToClose(o))return;
@@ -485,6 +488,17 @@ function routeFor(drvId,date){
   const idx=id=>{const i=(doc.order||[]).indexOf(id);return i<0?9999:i};
   return list.slice().sort((a,b)=>idx(a.id)-idx(b.id)||defSort(a,b));
 }
+/* שלב 9: קו חלוקה = הנהג ביום מסוים (routes/<date>_<driverId>). למשרד אפשר לתת לקו שם, ולהעביר את כל הקו לנהג אחר */
+const rKey=(date,did)=>date+"_"+did;
+const lineName=(date,did)=>{const d=routes.get(rKey(date,did));return (d&&d.name)||("הקו של "+(fullName(users.get(did))||"נהג"))};
+function lineInfo(o){
+  if(!o||isPickO(o)||isCancelled(o)||!o.assigneeId||!o.date)return null;
+  const list=routeFor(o.assigneeId,o.date),i=list.findIndex(x=>x.id===o.id);
+  return i<0?null:{name:lineName(o.date,o.assigneeId),i:i+1,n:list.length};
+}
+const lineChip=o=>{const l=lineInfo(o);return l?`<span class="lnchip">${esc(l.name)} · עצירה ${l.i} מתוך ${l.n}</span>`:""};
+/* שמירת מסמך קו בלי למחוק שדות קיימים (שם הקו) */
+function saveRoute(date,did,patch){const cur=routes.get(rKey(date,did))||{};return db.doc("routes/"+rKey(date,did)).set(Object.assign({},cur,patch,{by:me.id,at:Date.now()}))}
 const UNLOAD_MIN=20; /* זמן פריקה לכל משלוח: 15-25 דקות, ממוצע 20 */
 function plan(list){
   if(!list.length)return {leave:null,stops:[]};
@@ -880,6 +894,7 @@ function cube(o,opt){
    <div class="c1"><span>#${esc(o.num)}</span><span>${esc(dayName(o.date))} ${fmtDate(o.date)}</span></div>
    ${statusBadge(o)}
    <div class="c-addr">${esc(addrOf(o))}${bld?` <span class="c-sub">${esc(bld)}</span>`:""}</div>
+   ${!opt.archive&&lineChip(o)?`<div>${lineChip(o)}</div>`:""}
    <div class="c-big">${esc(o.type)}</div><div class="c-big">${esc(o.qty)} מנות</div>
    ${(o.kind&&o.kind!=="equip")||(isPickO(o)&&o.pickEquip!=null)?`<div><span class="chip" style="font-weight:800">${esc(kindLbl(o))}</span></div>`:""}
    ${o.menu&&(o.menu.sides||[]).includes("אורז לבן")?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}${o.rice==="אורז לבן"&&!(o.menu&&(o.menu.sides||[]).includes("אורז לבן"))?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}
@@ -932,12 +947,12 @@ document.addEventListener("click",async e=>{
     if(await confirmDlg("כל הפעולות שבוצעו בהזמנה יימחקו: העמסה, יציאה, הגעה, תשלומים, איסוף, החזרת ציוד וקבצי גישה. ההזמנה תחזור למצב חדש. האם מאשר?",{ok:"אפס הזמנה",cancel:"ביטול",danger:true})){
       if(o.closedAt){try{await db.doc("orders/"+o.id).update({closedAt:null,closedBy:null})}catch(err){toast("נכשל: "+((err&&err.message)||""),true);return}}
       askedClose.delete(o.id);
-      await updTrack(o.id,()=>({readyAt:null,loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,leftAt:null,leftDriverId:null,arrivedAt:null,payments:[],returnedAt:null,returnChecks:null,returnMissing:null,retQty:null,eqMissing:null,eqLog:null,returnedBy:null,noEquip:null,pickupAt:null,pickupDriverId:null,vehicleId:null,access:[],accessNote:"",customerPhoto:false}));
+      await updTrack(o.id,()=>({readyAt:null,loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,leftAt:null,leftDriverId:null,arrivedAt:null,payments:[],returnedAt:null,returnChecks:null,returnMissing:null,retQty:null,eqMissing:null,eqLog:null,returnedBy:null,noEquip:null,pickupAt:null,pickupDriverId:null,vehicleId:null,access:[],accessNote:"",customerPhoto:false,custMsg:null}));
       notify(`${fullName(me)} איפס מאפס את הזמנה מספר ${o.num}`,{orderId:o.id,userIds:o.assigneeId?[o.assigneeId]:[]});toast("ההזמנה אופסה");if(detailId===o.id)drawDetail()}return}
   if(b=g("data-restore")){e.stopPropagation();const o=orders.get(b.dataset.restore);
     if(await confirmDlg("ההזמנה תופעל מחדש ותעבור למסך ההזמנות הראשי. האם מאשר?",{ok:"אישור",cancel:"ביטול"})){
       try{await db.doc("orders/"+o.id).update({status:"active",cancelledAt:null,cancelledBy:null,cancelLate:null});notifyAll(`${ordLbl(o)} (${o.first||""} ${o.last||""}) שוחזרה על ידי ${fullName(me)}`,o,pushTo([],[o.assigneeId]));toast("ההזמנה שוחזרה")}catch(err){toast("נכשל: "+((err&&err.message)||""),true)}}return}
-  if(b=g("data-open")){if(e.target.closest("button,summary,input,label"))return;openDetail(b.dataset.open);return}
+  if(b=g("data-open")){if(e.target.closest("a,button,summary,input,label"))return;openDetail(b.dataset.open);return}
 });
 
 /* ============ assign driver ============ */
@@ -1124,6 +1139,39 @@ function stepState(o){
   return {done,next};
 }
 function openDetail(id){detailId=id;drawDetail()}
+/* שלב 9: הנהג רושם מהלקוח על שם מי החשבונית ומה לפרט (במעקב ההזמנה, כי הנהג לא עורך את ההזמנה עצמה) */
+function invHtml(o,act){
+  const iv=trk(o.id).inv||{},canEd=isDriver()&&act&&!isPickO(o)&&!isClosed(o),has=iv.name||iv.details;
+  if(!o.invName&&!o.invDetails&&!has&&!canEd)return "";
+  return `<div class="sec"><h3>חשבונית</h3>${o.invName?`<div>על שם: ${esc(o.invName)}</div>`:""}${o.invDetails?`<div>לפרט: ${esc(o.invDetails)}</div>`:""}
+   ${has&&!canEd?`<div class="c-sub" style="margin-top:6px">הנהג ${esc(fullName(users.get(iv.by))||"")} רשם מהלקוח${iv.at?" ב-"+fmtDate(iso(new Date(iv.at)))+" "+hhmm(iv.at):""}:</div>${iv.name?`<div>על שם: ${esc(iv.name)}</div>`:""}${iv.details?`<div>לפרט: ${esc(iv.details)}</div>`:""}`:""}
+   ${canEd?`<div class="c-sub" style="margin-top:6px">לשאול את הלקוח על שם מי החשבונית ומה לפרט בה</div><div class="field"><label for="ivn">על שם מי החשבונית</label><input id="ivn" value="${esc(iv.name||"")}"></div><div class="field"><label for="ivd">מה לפרט בחשבונית</label><input id="ivd" value="${esc(iv.details||"")}"></div><button class="btn sm" type="button" data-ivs style="margin-top:6px">שמירת פרטי חשבונית</button>`:""}</div>`;
+}
+/* שלב 9: הודעה ללקוח כשהנהג יוצא. נפתחת בוואטסאפ או ב-SMS בטלפון של הנהג, ונשלחת רק כשהנהג לוחץ שם שלח */
+function custMsgText(o){
+  const drv=users.get(o.assigneeId)||me,ph=ilPhone(drv&&drv.phone),first=String(o.first||"").trim();
+  let t=`שלום${first?" "+first:""}, כאן התימניה רעננה. ההזמנה שלך יצאה לדרך עם ${fullName(drv)}${ph?", טלפון "+fmtPhone(ph):""}. לכל שאלה אפשר לפנות לנהג ישירות. בתיאבון!`;
+  if(o.packaging==="חם בקלקר")t+="\n\nהאוכל ארוז בקלקר חם ונשאר רותח עד 8 שעות, כך שאין צורך לחמם.";
+  if(JSON.stringify(o.menu||{}).includes("שניצל"))t+="\n\nאת השניצלים אי אפשר לשמור בקלקר בלי לפגוע במרקם, ולכן מומלץ לחמם אותם חימום קל לפני ההגשה.";
+  return t;
+}
+function custMsgDlg(o,left){
+  const phs=[...new Set((o.phones||[]).map(p=>ilPhone(p)).filter(p=>p&&p.startsWith("05")))];
+  const d=document.createElement("div");d.className="ov";d.style.zIndex=60;
+  d.innerHTML=`<div class="modal" style="max-width:420px"><h2>${left?"יצאת לדרך":"הודעה ללקוח"}</h2>
+   ${left?`<div class="c-addr">${esc(addrOf(o))}</div><a class="navb" style="margin-top:10px" href="${esc(wazeUrl(o))}" target="_blank" rel="noopener">🚗 פתח בוויז</a><div class="c-sub" style="margin-top:12px">אפשר לשלוח ללקוח הודעה שיצאת. זה לא חובה.</div>`:""}
+   <div class="field" style="margin-top:8px"><label for="cmt">נוסח ההודעה</label><textarea id="cmt" rows="6" style="width:100%">${esc(custMsgText(o))}</textarea></div>
+   ${phs.length>1?`<div class="field"><label for="cmp">לאיזה טלפון</label><select id="cmp">${phs.map(p=>`<option value="${esc(p)}">${esc(fmtPhone(p))}</option>`).join("")}</select></div>`:""}
+   ${phs.length?`<div class="row" style="margin-top:10px"><a class="msgb wa" data-cm="wa" href="#" target="_blank" rel="noopener">וואטסאפ</a><a class="msgb sm" data-cm="sms" href="#">SMS</a></div>`:`<div class="flag" style="display:block;margin-top:8px">אין בהזמנה טלפון נייד של הלקוח, אז אי אפשר לשלוח הודעה.</div>`}
+   <div class="mfoot"><button class="btn" type="button" data-c>סגירה</button></div></div>`;
+  d.querySelector("[data-c]").onclick=()=>d.remove();
+  d.querySelectorAll("[data-cm]").forEach(a=>a.onclick=()=>{
+    const p=($("cmp")&&$("cmp").value)||phs[0],txt=encodeURIComponent($("cmt").value.trim()),via=a.dataset.cm;
+    a.href=via==="wa"?"https://wa.me/972"+p.slice(1)+"?text="+txt:"sms:"+p+"?&body="+txt;
+    updTrack(o.id,()=>({custMsg:{at:Date.now(),by:me.id,via}}));
+  });
+  document.body.appendChild(d);
+}
 function drawDetail(){
   const o=orders.get(detailId);if(!o){closeModal();return}
   const t=trk(o.id),tt=totals(o),drv=users.get(o.assigneeId),veh=effVehicle(o),act=canAct(o);
@@ -1138,11 +1186,13 @@ function drawDetail(){
    <div class="c1"><span>#${esc(o.num)}</span><span>${esc(dayName(o.date))} ${fmtDate(o.date)}</span></div>
    ${statusBadge(o)}
    <div class="c-addr">${esc(addrOf(o))}</div><div class="c-sub">${esc(bld)}</div>
+   ${lineChip(o)?`<div style="margin-top:4px">${lineChip(o)}</div>`:""}${!isPickO(o)&&(isDriver()||isStaff())?`<a class="navb" style="margin-top:8px" href="${esc(wazeUrl(o))}" target="_blank" rel="noopener">🚗 ניווט בוויז</a>`:""}
    <div class="c-big">${esc(o.type)} · ${esc(o.qty)} מנות</div>${o.eventType?`<div class="c-sub">סוג האירוע: ${esc(o.eventType)}</div>`:""}<div class="c-sub"><b>${esc(kindLbl(o))}</b>${wareOf(o)?" · "+esc(wareOf(o)):""}</div>${o.rice==="אורז לבן"||(o.menu&&(o.menu.sides||[]).includes("אורז לבן"))?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}
    <div class="c-sub win-box" style="direction:ltr">${esc(o.window)}</div>
    <div style="display:flex;flex-direction:column;align-items:center;width:100%">${drv?`<div class="c-drv" style="background:${esc(drv.color||"#8A7767")};margin-top:6px">${esc(fullName(drv))}<small>${esc(vehLabel(veh)||"ללא רכב")}</small></div>`:""}
    ${veh?(veh.photo?`<img class="avatar" style="width:64px;height:64px;display:block;align-self:center;margin-top:8px;cursor:zoom-in" data-big="${esc(veh.photo)}" ${msrc(veh.photo)} alt="${esc(vehLabel(veh))}">`:`<span class="avatar" style="width:64px;height:64px;align-self:center;margin-top:8px;font-size:12px">רכב</span>`):""}${isDriver()&&act&&drv?`<button class="btn sm" type="button" data-chveh style="margin-top:8px;align-self:center;min-height:28px;padding:0 10px;font-size:13px">שינוי רכב</button>`:""}</div>
    <div class="c-name" style="text-align:center;margin-top:12px">שם הלקוח: ${esc(o.first)} ${esc(o.last)}</div>${phones.length?`<div class="call" style="margin-top:4px">${phones.map(p=>`<a href="tel:${esc(String(p).replace(/[^\d+]/g,""))}">📞 ${esc(p)}</a>`).join("")}</div>`:""}
+   ${isDriver()&&act&&!isPickO(o)&&!isClosed(o)?`<button class="btn" type="button" data-cmsg style="margin-top:8px;width:100%">💬 הודעה ללקוח שיצאנו לדרך</button>`:""}${t.custMsg&&t.custMsg.at?`<div class="c-sub" style="margin-top:4px">הודעה ללקוח נפתחה ב${t.custMsg.via==="sms"?"-SMS":"וואטסאפ"} ${hhmm(t.custMsg.at)} · ${esc(fullName(users.get(t.custMsg.by))||"")}</div>`:""}
    <div class="c-sub" style="margin-top:8px">סכום ${money(tt.total)} · שולם ${money(paid)}${tt.total-paid>0.5?` · <b style="color:var(--bad)">יתרה ${money(tt.total-paid)}</b>`:""}${isStaff()?`<div style="margin-top:6px"><button class="btn sm" type="button" data-tm>✎ עריכת מחיר כולל</button>${tt.manual!=null?` <span class="c-sub">(מחיר ידני, החישוב האוטומטי: ${money(tt.auto)})</span>`:""}</div>`:""}</div>
    ${o.photoUrl?`<div class="sec"><h3>צילום הזמנה</h3><img data-big="${esc(o.photoUrl)}" ${msrc(o.photoUrl)} style="max-width:100%;max-height:160px;border-radius:10px;cursor:zoom-in" alt="צילום הזמנה"></div>`:""}
    <div class="steps">
@@ -1160,7 +1210,7 @@ function drawDetail(){
    ${o.menu?`<div class="sec"><h3>תפריט</h3>${Object.entries(MENU).map(([k,g])=>(o.menu[k]||[]).length?`<div style="margin-bottom:4px"><b>${g.label}:</b> ${esc(o.menu[k].join(", "))}</div>`:"").join("")}${o.menu.ware?`<div><b>כלים:</b> ${esc(o.menu.ware)}</div>`:""}${o.menu.drinks?`<div><b>שתייה:</b> כן</div>`:""}${Object.entries(o.menu.qtys||{}).map(([n,q])=>`<div>${esc(n)}: ${esc(q)} ${SURCH[n]?SURCH[n].ql:""}</div>`).join("")}</div>`:""}
    ${o.packaging?`<div class="c-big" style="margin-top:6px;display:flex;align-items:center;gap:8px;color:${packCol(o.packaging)}">${packIcon(o.packaging,30)}אריזה: ${esc(o.packaging)}</div>`:""}
    ${o.breads&&Object.keys(o.breads).length?`<div class="sec"><h3>לחם</h3>${Object.entries(o.breads).map(([k,q])=>`<div>${esc(k)} × ${esc(q)}</div>`).join("")}</div>`:""}
-   ${o.invName||o.invDetails?`<div class="sec"><h3>חשבונית</h3>${o.invName?`<div>על שם: ${esc(o.invName)}</div>`:""}${o.invDetails?`<div>לפרט: ${esc(o.invDetails)}</div>`:""}</div>`:""}
+   ${invHtml(o,act)}
    ${o.notes?`<div class="sec"><h3>הערות</h3><div style="white-space:pre-wrap">${esc(o.notes)}</div></div>`:""}
    <div class="sec"><h3>פירוט חשבון</h3>${breakdownHtml(o)}</div>
    ${isStaff()?`<div class="sec"><h3>היסטוריה</h3><div id="hist"><button class="btn sm" type="button" data-hist>הצג היסטוריה</button></div></div>`:""}
@@ -1187,6 +1237,14 @@ function drawDetail(){
     const at=m.querySelector("[data-atrk]");if(at)at.onclick=()=>openTrackEdit(o);
     const tmb=m.querySelector("[data-tm]");if(tmb)tmb.onclick=()=>openTotalEdit(o);
     const an=$("an");if(an&&canMedia)an.onchange=()=>updTrack(o.id,()=>({accessNote:an.value.trim()}));
+    const cmb=m.querySelector("[data-cmsg]");if(cmb)cmb.onclick=()=>custMsgDlg(o,false);
+    const ivs=m.querySelector("[data-ivs]");if(ivs)ivs.onclick=async()=>{
+      const n=$("ivn").value.trim(),dd=$("ivd").value.trim(),cur=trk(o.id).inv||{};
+      if(n===(cur.name||"")&&dd===(cur.details||"")){toast("אין שינוי");return}
+      await updTrack(o.id,()=>({inv:{name:n,details:dd,by:me.id,at:Date.now()}}));
+      notify(`הנהג ${fullName(me)} רשם פרטי חשבונית בהזמנה מספר ${o.num}: ${[n&&"על שם "+n,dd&&"לפרט: "+dd].filter(Boolean).join(", ")||"הפרטים נמחקו"}`,{orderId:o.id});
+      toast("פרטי החשבונית נשמרו");
+    };
     const cp=$("cphoto");if(cp)cp.onchange=()=>updTrack(o.id,()=>({customerPhoto:cp.checked}));
     const mf=$("mf");if(mf)mf.onchange=async()=>{
       const f=mf.files[0];if(!f)return;
@@ -1449,7 +1507,7 @@ async function doStep(o,k){
   }else if(k==="left"){
     await updTrack(o.id,()=>({leftAt:now,leftDriverId:me.id}));
     notify(`הנהג ${fullName(me)} יצא לדרך עם הזמנה מספר ${o.num}. זמן הגעה משוער כ-${cityMins(o.city)} דקות (הערכה לפי העיר)`,{orderId:o.id});
-    wazeDlg(o);
+    custMsgDlg(o,true);
   }else if(k==="arrived"){
     await updTrack(o.id,()=>Object.assign({arrivedAt:now},NEQ(o)));if(noEquipO(o))afterProgress(o);notify(`הנהג ${fullName(me)} הגיע ליעד של הזמנה מספר ${o.num}`,{orderId:o.id});
   }else if(k==="paid"){payDlg(o);return}
@@ -1487,16 +1545,29 @@ function renderPickup(){
       <div class="c-name">${esc(o.first)} ${esc(o.last)}</div><div class="c-addr">${esc(addrOf(o))}</div>
       <span class="stat ${paid?"":"wait"}">${paid?"שולם":"לא שולם · יתרה "+money(tt.total-paidSum(t))}</span>
       ${t.pickupAt?`<span class="stat wait">בתהליך איסוף</span><div class="row" style="flex-wrap:nowrap"><div class="c-drv" style="background:${esc((pd&&pd.color)||"#8A7767")}">🚚 נהג באיסוף: ${esc(fullName(pd)||"לא ידוע")}</div>${pickVehHtml(o,pd)}</div>
-        <a class="navb" href="${esc(wazeUrl(o))}" target="_blank" rel="noopener">🚗 נווט בוויז</a>
+        ${isDriver()&&t.pickupDriverId&&t.pickupDriverId!==me.id?`<div class="c-sub">ההזמנה נעולה לנהג שיצא לאסוף אותה</div>`:`<a class="navb" href="${esc(wazeUrl(o))}" target="_blank" rel="noopener">🚗 נווט בוויז</a>
         ${paid?"":`<button class="btn" type="button" data-pay="${esc(o.id)}">תשלום</button>`}
-        <button class="btn pri" type="button" data-ret="${esc(o.id)}">הוחזר ציוד</button>`
+        <button class="btn pri" type="button" data-ret="${esc(o.id)}">הוחזר ציוד</button>`}
+        ${isStaff()||t.pickupDriverId===me.id?`<button class="btn sm" type="button" data-unlock="${esc(o.id)}">${t.pickupDriverId===me.id?"ביטול היציאה לאיסוף":"שחרור הנעילה"}</button>`:""}`
       :`<button class="btn pri" type="button" data-go="${esc(o.id)}">יציאה לאיסוף</button>`}</div>`;
   }).join("")+`</div>`;
   $("app").innerHTML=h;
 }
 document.addEventListener("click",async e=>{
   let b;
-  if(b=e.target.closest("[data-go]")){const o=orders.get(b.dataset.go);await updTrack(o.id,()=>({pickupAt:Date.now(),pickupDriverId:me.id}));notify(`${fullName(me)} יצא לאיסוף עבור הזמנה מספר ${o.num}`,{orderId:o.id});wazeDlg(o)}
+  if(b=e.target.closest("[data-go]")){const o=orders.get(b.dataset.go);if(!o)return;
+    /* "יציאה לאיסוף" נועלת את ההזמנה לנהג אחד. בודקים מול השרת רגע לפני, כדי ששני נהגים לא ייצאו לאותה הזמנה */
+    b.disabled=true;let cur=trk(o.id);try{const r=await db.doc("track/"+o.id).get();if(r&&r.exists)cur=r.data()||cur}catch(err){}
+    const held=c=>c&&c.pickupAt&&c.pickupDriverId&&c.pickupDriverId!==me.id&&!c.returnedAt;
+    if(held(cur)){b.disabled=false;toast(`${fullName(users.get(cur.pickupDriverId))||"נהג אחר"} כבר יצא לאסוף את הזמנה מספר ${o.num}`,true);render();return}
+    let got=false;await updTrack(o.id,c=>{if(held(c))return null;got=true;return {pickupAt:Date.now(),pickupDriverId:me.id}});
+    if(!got){toast("נהג אחר כבר יצא לאסוף את ההזמנה הזאת",true);return}
+    notify(`${fullName(me)} יצא לאיסוף עבור הזמנה מספר ${o.num}`,{orderId:o.id});wazeDlg(o)}
+  else if(b=e.target.closest("[data-unlock]")){const o=orders.get(b.dataset.unlock);if(!o)return;const t0=trk(o.id);
+    if(!(isStaff()||t0.pickupDriverId===me.id))return;
+    if(!(await confirmDlg(t0.pickupDriverId===me.id?`לבטל את היציאה לאיסוף של הזמנה מספר ${o.num}? נהג אחר יוכל לצאת אליה.`:`לשחרר את הנעילה של הזמנה מספר ${o.num}? ${fullName(users.get(t0.pickupDriverId))||"הנהג"} כבר לא יהיה רשום כמי שיצא לאסוף.`,{ok:"אישור",cancel:"ביטול"})))return;
+    const prevDrv=t0.pickupDriverId;await updTrack(o.id,()=>({pickupAt:null,pickupDriverId:null}));
+    notify(`${fullName(me)} ${prevDrv===me.id?"ביטל את היציאה לאיסוף":"שחרר את נעילת האיסוף"} של הזמנה מספר ${o.num}`,{orderId:o.id,userIds:prevDrv&&prevDrv!==me.id?[prevDrv]:[]})}
   else if(b=e.target.closest("[data-pay]")){payDlg(orders.get(b.dataset.pay))}
   else if(b=e.target.closest("[data-ret]")){returnEquip(orders.get(b.dataset.ret))}
 });
@@ -1676,32 +1747,90 @@ function renderRoutes(){
   const drvs=isDriver()?[me]:drivers().map(d=>({d,n:routeFor(d.id,date).length,last:lastDate(d.id)})).sort((a,b)=>(b.n>0)-(a.n>0)||(a.n>0?0:(a.last<b.last?1:a.last>b.last?-1:0))).map(x=>x.d);
   let h=`<div class="bar" style="justify-content:center"><div class="field rdf"><label for="rd">תאריך</label>${dateField("rd",date)}</div></div>
   <div class="notice" style="font-weight:500">סדר ברירת המחדל: לפי שעת תחילת האספקה, ובאותה שעה לפי הקרבה למסעדה (רעננה, החרושת 2). אפשר לשנות בחצים. זמני ההגעה הם הערכה לפי העיר ולא נתוני תנועה, וכוללים זמן פריקה של כ-20 דקות בכל משלוח (טווח 15-25).</div>`;
+  if(isStaff()){
+    const un=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&!isClosed(o)&&o.date===date&&!o.assigneeId).sort(defSort);
+    h+=`<div class="sec"><h3 style="font-size:16px;margin:0;color:var(--ink)">משלוחים שעוד לא שובצו לקו · ${un.length}</h3>
+      ${un.length?un.map(o=>`<div class="ro" data-open="${esc(o.id)}" style="cursor:pointer"><span style="flex:1"><b>#${esc(o.num)} ${esc(o.first)} ${esc(o.last)}</b>${statusOf(o).k==="pending"?` <span class="chip" style="min-height:0;padding:0 8px">ממתינה לאישור</span>`:""}<br><small>${esc(addrOf(o))} · ${esc(o.window)}</small></span><button class="btn sm" type="button" data-assign="${esc(o.id)}">שיבוץ לקו</button></div>`).join(""):`<div class="empty">כל המשלוחים של היום הזה משובצים</div>`}</div>`;
+  }
   for(const d of drvs){
     const list=routeFor(d.id,date);
     if(!list.length&&isDriver())continue;
-    const pl=plan(list);const doc=routes.get(date+"_"+d.id);
-    h+=`<div class="sec"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:${esc(d.color||"var(--ink)")};font-size:16px;margin:0">${esc(fullName(d))} · ${list.length} משלוחים</h3>${(()=>{const v=(list.length&&effVehicle(list[0]))||vehicles.get(d.vehicleId);return v?`<span style="display:flex;flex-direction:column;align-items:center;gap:4px;direction:rtl"><b>${esc([v.company,v.model].filter(Boolean).join(" "))}</b>${v.photo?`<img ${msrc(v.photo)} alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px">`:""}</span>`:""})()}</div>
+    const pl=plan(list);const doc=routes.get(rKey(date,d.id));
+    const canMove=isStaff()&&list.some(o=>!trk(o.id).leftAt);
+    h+=`<div class="sec"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><h3 style="color:${esc(d.color||"var(--ink)")};font-size:16px;margin:0">${list.length?esc(lineName(date,d.id))+" · ":""}${esc(fullName(d))} · ${list.length} משלוחים</h3>${isStaff()&&list.length?`<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" type="button" data-rname="${esc(d.id)}">✎ שם הקו</button>${canMove?`<button class="btn sm" type="button" data-rmove="${esc(d.id)}">⇄ העברת הקו לנהג אחר</button>`:""}</div>`:""}</div>${(()=>{const v=(list.length&&effVehicle(list[0]))||vehicles.get(d.vehicleId);return v?`<span style="display:flex;flex-direction:column;align-items:center;gap:4px;direction:rtl"><b>${esc([v.company,v.model].filter(Boolean).join(" "))}</b>${v.photo?`<img ${msrc(v.photo)} alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px">`:""}</span>`:""})()}</div>
       ${pl.leave!=null?`<div class="c-sub">יציאה מומלצת ${hm(pl.leave)} (הערכה)</div>`:""}
-      ${list.length?pl.stops.map((s,i)=>`<div class="ro" data-open="${esc(s.o.id)}" style="cursor:pointer"><span class="n">${i+1}</span><span style="flex:1"><b>${esc(s.o.first)} ${esc(s.o.last)}</b><br><small>${esc(addrOf(s.o))} · ${esc(s.o.window)}${s.arr!=null?" · הגעה ~"+hm(s.arr):""}</small></span>
-      <button class="ib" type="button" data-rm="${esc(d.id)}|${i}|-1" aria-label="למעלה">▲</button><button class="ib" type="button" data-rm="${esc(d.id)}|${i}|1" aria-label="למטה">▼</button></div>`).join(""):`<div class="empty">אין משלוחים</div>`}
+      ${list.length?pl.stops.map((s,i)=>{const ph=(s.o.phones||[]).filter(Boolean)[0],t=trk(s.o.id);return `<div class="ro" data-open="${esc(s.o.id)}" style="cursor:pointer"><span class="n">${i+1}</span><span style="flex:1;min-width:0"><b>#${esc(s.o.num)} ${esc(s.o.first)} ${esc(s.o.last)}</b><br><small>${esc(addrOf(s.o))} · ${esc(s.o.window)}${s.arr!=null?" · הגעה ~"+hm(s.arr):""}${t.arrivedAt?" · נמסרה":t.leftAt?" · בדרך":""}</small></span>
+      ${isDriver()?`<a class="qk w" href="${esc(wazeUrl(s.o))}" target="_blank" rel="noopener" aria-label="ניווט בוויז">🚗</a>${ph?`<a class="qk c" href="tel:${esc(String(ph).replace(/[^\d+]/g,""))}" aria-label="חיוג ללקוח">📞</a>`:""}`:""}
+      <button class="ib" type="button" data-rm="${esc(d.id)}|${i}|-1" aria-label="למעלה">▲</button><button class="ib" type="button" data-rm="${esc(d.id)}|${i}|1" aria-label="למטה">▼</button></div>`}).join(""):`<div class="empty">אין משלוחים</div>`}
       ${doc&&doc.manual?`<button class="btn sm" type="button" data-rreset="${esc(d.id)}" style="margin-top:8px">חזרה לסדר ברירת מחדל</button>`:""}</div>`;
   }
   if(isDriver()&&!drvs.some(d=>routeFor(d.id,date).length))h+=`<div class="empty">אין לך משלוחים בתאריך הזה</div>`;
   $("app").innerHTML=h;
   $("rd").onchange=e=>{routeDate=e.target.value||todayS();render()};
 }
+/* שם לקו (משרד ואדמין) */
+function renameLine(did,date){
+  if(!isStaff())return;
+  const cur=(routes.get(rKey(date,did))||{}).name||"";
+  const d=document.createElement("div");d.className="ov";d.style.zIndex=60;
+  d.innerHTML=`<form class="modal" style="max-width:400px"><h2>שם הקו · ${esc(fullName(users.get(did)))}</h2><div class="c-sub">${esc(dayName(date))} ${fmtDate(date)}. שם ריק מחזיר את ברירת המחדל: "${esc("הקו של "+fullName(users.get(did)))}".</div>
+   <div class="field" style="margin-top:10px"><label for="rnm">שם הקו</label><input id="rnm" maxlength="40" value="${esc(cur)}" placeholder="למשל: קו 1 · צפון"></div>
+   <div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-c>ביטול</button></div></form>`;
+  d.querySelector("[data-c]").onclick=()=>d.remove();
+  d.querySelector("form").onsubmit=async ev=>{ev.preventDefault();const v=$("rnm").value.trim();d.remove();
+    try{await saveRoute(date,did,{name:v||null});toast("שם הקו נשמר")}catch(err){toast("נכשל: "+((err&&err.message)||""),true)}};
+  document.body.appendChild(d);$("rnm").focus();
+}
+/* העברת קו שלם לנהג אחר (משרד ואדמין). משלוחים שכבר יצאו לדרך נשארים אצל הנהג שיצא איתם */
+function moveLine(fromId,date){
+  if(!isStaff())return;
+  const all=routeFor(fromId,date),mov=all.filter(o=>!trk(o.id).leftAt),stay=all.filter(o=>trk(o.id).leftAt);
+  if(!mov.length){toast("כל המשלוחים בקו כבר יצאו לדרך",true);return}
+  const from=users.get(fromId),name=lineName(date,fromId);
+  const cnt=did=>routeFor(did,date).length;
+  const d=document.createElement("div");d.className="ov";d.style.zIndex=60;
+  d.innerHTML=`<div class="modal" style="max-width:420px"><h2>העברת ${esc(name)}</h2><div class="c-sub" style="margin-bottom:8px">${mov.length} משלוחים יעברו לנהג שתבחר${stay.length?`. ${stay.length} משלוחים שכבר יצאו לדרך נשארים אצל ${esc(fullName(from))}`:""}.</div>
+   ${drivers().filter(x=>x.id!==fromId).map(x=>`<button class="btn" type="button" data-to="${esc(x.id)}" style="display:flex;width:100%;margin-bottom:8px;align-items:center;gap:10px;justify-content:flex-start"><span class="dot" style="background:${esc(x.color||"#8A7767")}"></span><span>${esc(fullName(x))}</span><small style="margin-inline-start:auto;color:var(--muted)">${cnt(x.id)?cnt(x.id)+" משלוחים ביום הזה":"פנוי ביום הזה"}</small></button>`).join("")||`<div class="empty">אין נהג אחר פעיל</div>`}
+   <div class="mfoot"><button class="btn" type="button" data-c>ביטול</button></div></div>`;
+  d.querySelector("[data-c]").onclick=()=>d.remove();
+  d.querySelectorAll("[data-to]").forEach(b=>b.onclick=async()=>{
+    const toId=b.dataset.to,to=users.get(toId),had=routeFor(toId,date);
+    if(had.length+mov.length>MAX_STOPS){toast("אחרי ההעברה יהיו לנהג הזה יותר מ-"+MAX_STOPS+" משלוחים ביום",true);return}
+    if(had.length&&!(await confirmDlg(`ל${fullName(to)} כבר יש ${had.length} משלוחים ב-${fmtDate(date)}. המשלוחים של ${name} יתווספו לסוף הקו שלו. להמשיך?`,{ok:"העברה",cancel:"ביטול"})))return;
+    d.remove();
+    const src=routes.get(rKey(date,fromId))||{};
+    try{
+      await saveRoute(date,toId,{order:had.map(o=>o.id).concat(mov.map(o=>o.id)),manual:true,name:had.length?((routes.get(rKey(date,toId))||{}).name||null):(src.name||null)});
+      for(const o of mov){
+        await db.doc("orders/"+o.id).update({assigneeId:toId,vehicleId:to.vehicleId||""});
+        if(trk(o.id).vehicleId)await updTrack(o.id,()=>({vehicleId:null}));
+      }
+      await saveRoute(date,fromId,stay.length?{order:stay.map(o=>o.id),manual:true}:{order:[],manual:false,name:null});
+      const nums=mov.map(o=>o.num).join(", ");
+      notify(`${fullName(me)} העביר את ${name} של ${fmtDate(date)} מ${fullName(from)} ל${fullName(to)} (הזמנות ${nums})`,{roles:["office","admin"]});
+      notify(`${name} של ${fmtDate(date)} הועבר אליך: ${mov.length} משלוחים (הזמנות ${nums})`,{roles:[],userIds:[toId],push:pushTo([],[toId])});
+      notify(`${name} של ${fmtDate(date)} הועבר ל${fullName(to)}. הזמנות ${nums} כבר לא אצלך`,{roles:[],userIds:[fromId],push:pushTo([],[fromId])});
+      toast("הקו הועבר");
+    }catch(err){toast("ההעברה נכשלה באמצע. כדאי לבדוק את הקווים: "+((err&&err.message)||""),true)}
+  });
+  document.body.appendChild(d);
+}
 document.addEventListener("click",async e=>{
   let b;
   if(b=e.target.closest("[data-rm]")){
+    e.stopPropagation();
     const [did,i,dir]=b.dataset.rm.split("|");const idx=+i,j=idx+ +dir;
+    if(isDriver()&&did!==me.id)return;
     const list=routeFor(did,routeDate).map(o=>o.id);if(j<0||j>=list.length)return;
     [list[idx],list[j]]=[list[j],list[idx]];
     const d=users.get(did);
-    try{await db.doc("routes/"+routeDate+"_"+did).set({order:list,manual:true,by:me.id,at:Date.now()});
-      notify(`סדר המשלוחים של ${fullName(d)} ל-${fmtDate(routeDate)} עודכן על ידי ${fullName(me)}`,{userIds:[did],push:pushTo([],[did])})}catch(err){toast("נכשל: "+err.message,true)}
+    try{await saveRoute(routeDate,did,{order:list,manual:true});
+      if(did!==me.id)notify(`סדר המשלוחים של ${fullName(d)} ל-${fmtDate(routeDate)} עודכן על ידי ${fullName(me)}`,{userIds:[did],push:pushTo([],[did])});
+      else notify(`${fullName(me)} שינה את סדר העצירות בקו שלו ל-${fmtDate(routeDate)}`,{roles:["office","admin"]})}catch(err){toast("נכשל: "+err.message,true)}
   }else if(b=e.target.closest("[data-rreset]")){
-    try{await db.doc("routes/"+routeDate+"_"+b.dataset.rreset).set({order:[],manual:false,by:me.id,at:Date.now()})}catch(err){toast("נכשל: "+err.message,true)}
-  }
+    try{await saveRoute(routeDate,b.dataset.rreset,{order:[],manual:false})}catch(err){toast("נכשל: "+err.message,true)}
+  }else if(b=e.target.closest("[data-rname]")){renameLine(b.dataset.rname,routeDate)}
+  else if(b=e.target.closest("[data-rmove]")){moveLine(b.dataset.rmove,routeDate)}
 });
 
 function notifFull(text,n){
