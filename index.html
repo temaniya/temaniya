@@ -59,7 +59,8 @@ nav{display:flex;gap:6px;overflow-x:auto;max-width:1100px;margin:6px auto 0;padd
 .tbl td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:middle}
 .tbl tr.gone td{text-decoration:line-through;color:var(--muted)}
 .tw{overflow-x:auto}
-.ov{position:fixed;inset:0;background:rgba(60,40,20,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:18px 12px 30px}
+.ov{position:fixed;inset:0;background:rgba(60,40,20,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 12px 30px}
+html:has(.ov),html:has(.ov) body{overflow:hidden}
 .modal{background:var(--surface);border-radius:16px;padding:18px;padding-top:52px;width:min(560px,100%);position:relative;margin:auto}
 .modal h2{margin:0 0 12px;font-size:19px}
 .x{position:absolute;top:10px;left:10px;width:36px;height:36px;border:none;background:var(--accent-soft);border-radius:50%;font-size:18px}
@@ -162,7 +163,8 @@ input,select,textarea{font-size:16px}
   .cube{padding:12px}
   .dayh{font-size:22px;margin:22px 0 10px}
   .modal{width:100%!important;max-width:100%!important;border-radius:16px 16px 0 0}
-  .ov{align-items:flex-end}
+  .ov{align-items:flex-start}
+  .ov>.modal{margin:auto 0 0}
   .bar{gap:6px}
   .tbl{font-size:13px}
 }
@@ -535,7 +537,7 @@ const ordLbl=o=>"הזמנה "+o.num;
 
 /* ============ modals ============ */
 function closeModal(){$("modal").innerHTML=""}
-function openModal(html,mount){$("modal").innerHTML=`<div class="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;if(mount)mount($("modal"))}
+function openModal(html,mount){$("modal").dataset.did="";$("modal").innerHTML=`<div class="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;if(mount)mount($("modal"))}
 function confirmDlg(msg,{ok="אישור",cancel="ביטול",danger=false}={}){
   return new Promise(res=>{
     const d=document.createElement("div");d.className="ov";d.style.zIndex=70;
@@ -1189,7 +1191,6 @@ async function etaRefresh(did,date,mustId){
   });
   return out;
 }
-const etaSrcTxt=e=>e&&e.src==="gps"?"לפי גוגל מפות ומיקום הנהג":"הערכה לפי העיר";
 function custMsgDlg(o,left){
   const phs=[...new Set((o.phones||[]).map(p=>ilPhone(p)).filter(p=>p&&p.startsWith("05")))];
   const d=document.createElement("div");d.className="ov";d.style.zIndex=60;
@@ -1209,6 +1210,7 @@ function custMsgDlg(o,left){
 }
 function drawDetail(){
   const o=orders.get(detailId);if(!o){closeModal();return}
+  const pov=$("modal").querySelector(".ov"),keepY=pov&&$("modal").dataset.did===o.id?pov.scrollTop:0;
   const t=trk(o.id),tt=totals(o),drv=users.get(o.assigneeId),veh=effVehicle(o),act=canAct(o);
   const {done,next}=stepState(o);
   const S=(k,label,sub,enabled=true)=>`<button class="step ${done[k]?"done":next===k?"next":"todo"}" type="button" data-step="${k}" ${act&&enabled?"":"disabled"}><span>${label}</span><small>${sub||""}</small></button>`;
@@ -1227,7 +1229,7 @@ function drawDetail(){
    <div style="display:flex;flex-direction:column;align-items:center;width:100%">${drv?`<div class="c-drv" style="background:${esc(drv.color||"#8A7767")};margin-top:6px">${esc(fullName(drv))}<small>${esc(vehLabel(veh)||"ללא רכב")}</small></div>`:""}
    ${veh?(veh.photo?`<img class="avatar" style="width:64px;height:64px;display:block;align-self:center;margin-top:8px;cursor:zoom-in" data-big="${esc(veh.photo)}" ${msrc(veh.photo)} alt="${esc(vehLabel(veh))}">`:`<span class="avatar" style="width:64px;height:64px;align-self:center;margin-top:8px;font-size:12px">רכב</span>`):""}${isDriver()&&act&&drv?`<button class="btn sm" type="button" data-chveh style="margin-top:8px;align-self:center;min-height:28px;padding:0 10px;font-size:13px">שינוי רכב</button>`:""}</div>
    <div class="c-name" style="text-align:center;margin-top:12px">שם הלקוח: ${esc(o.first)} ${esc(o.last)}</div>${phones.length?`<div class="call" style="margin-top:4px">${phones.map(p=>`<a href="tel:${esc(String(p).replace(/[^\d+]/g,""))}">📞 ${esc(p)}</a>`).join("")}</div>`:""}
-   ${isDriver()&&act&&!isPickO(o)&&!isClosed(o)?`<button class="btn" type="button" data-cmsg style="margin-top:8px;width:100%">💬 הודעה ללקוח שיצאנו לדרך</button>`:""}${!isPickO(o)&&t.leftAt&&!t.arrivedAt&&t.eta&&t.eta.time?`<div class="c-sub" style="margin-top:4px"><b>הגעה משוערת: בסביבות ${esc(t.eta.time)}</b> · ${esc(etaSrcTxt(t.eta))}, עודכן ${hhmm(t.eta.at)}</div>`:""}${t.custMsg&&t.custMsg.at?`<div class="c-sub" style="margin-top:4px">הודעה ללקוח נפתחה ב${t.custMsg.via==="sms"?"-SMS":"וואטסאפ"} ${hhmm(t.custMsg.at)} · ${esc(fullName(users.get(t.custMsg.by))||"")}</div>`:""}
+   ${isDriver()&&act&&!isPickO(o)&&!isClosed(o)?`<button class="btn" type="button" data-cmsg style="margin-top:8px;width:100%">💬 הודעה ללקוח שיצאנו לדרך</button>`:""}${!isPickO(o)&&t.leftAt&&!t.arrivedAt&&t.eta&&t.eta.time?`<div class="c-sub" style="margin-top:4px"><b>הגעה משוערת: בסביבות ${esc(t.eta.time)}</b></div>`:""}
    <div class="c-sub" style="margin-top:8px">סכום ${money(tt.total)} · שולם ${money(paid)}${tt.total-paid>0.5?` · <b style="color:var(--bad)">יתרה ${money(tt.total-paid)}</b>`:""}${isStaff()?`<div style="margin-top:6px"><button class="btn sm" type="button" data-tm>✎ עריכת מחיר כולל</button>${tt.manual!=null?` <span class="c-sub">(מחיר ידני, החישוב האוטומטי: ${money(tt.auto)})</span>`:""}</div>`:""}</div>
    ${o.photoUrl?`<div class="sec"><h3>צילום הזמנה</h3><img data-big="${esc(o.photoUrl)}" ${msrc(o.photoUrl)} style="max-width:100%;max-height:160px;border-radius:10px;cursor:zoom-in" alt="צילום הזמנה"></div>`:""}
    <div class="steps">
@@ -1289,6 +1291,7 @@ function drawDetail(){
       await updTrack(o.id,c=>({access:(c.access||[]).concat([{url,type:f.type.startsWith("video")?"video":"image",by:fullName(me),at:Date.now()}])}));
     };
   });
+  $("modal").dataset.did=o.id;const nov=$("modal").querySelector(".ov");if(nov&&keepY)nov.scrollTop=keepY;
 }
 /* חזרה שלב אחד אחורה (לחיצה בטעות). נהג: רק בהזמנה שלו, תשלום רק אם הוא רשם אותו, "ללא ציוד" רק משרד ואדמין.
    משרד: כל שלב חוץ ממחיקת תשלום. אדמין: הכול. כל ביטול נרשם ביומן ושולח התראה למשרד ולאדמין */
@@ -1543,7 +1546,7 @@ async function doStep(o,k){
     await updTrack(o.id,()=>({leftAt:now,leftDriverId:me.id,eta:null}));
     custMsgDlg(o,true);
     etaRefresh(o.assigneeId||me.id,o.date,o.id).then(m=>{const eta=m[o.id]||Object.assign(etaCalc(o,now),{src:"city"});
-      notify(`הנהג ${fullName(me)} יצא לדרך עם הזמנה מספר ${o.num}. הגעה משוערת בסביבות ${eta.time} (עוד כ-${eta.mins} דקות${eta.stops>1?", עצירה "+eta.stops+" בקו":""}, ${etaSrcTxt(eta)})`,{orderId:o.id});
+      notify(`הנהג ${fullName(me)} יצא לדרך עם הזמנה מספר ${o.num}. הגעה משוערת בסביבות ${eta.time} (עוד כ-${eta.mins} דקות${eta.stops>1?", עצירה "+eta.stops+" בקו":""})`,{orderId:o.id});
       if(detailId===o.id)drawDetail()});
   }else if(k==="arrived"){
     await updTrack(o.id,()=>Object.assign({arrivedAt:now},NEQ(o)));if(noEquipO(o))afterProgress(o);
