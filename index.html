@@ -573,7 +573,7 @@ function render(){
   if(!ready()){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="empty">טוען…</div>`;return}
   if(blocked){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="login"><h2>אין גישה</h2><p>נא לפנות למנהל המערכת.</p><div class="mfoot"><button class="btn" type="button" data-sw>התנתקות</button></div></div>`;return}
   if(!me){m.innerHTML="";nav.innerHTML="";renderLogin();return}
-  m.innerHTML=`<button type="button" class="avatar" data-menu aria-label="תפריט משתמש" style="border:0;padding:0;overflow:hidden;cursor:pointer;${me.color&&!me.photo?"background:"+esc(me.color)+";color:#fff":""}">${me.photo?`<img src="${esc(me.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc(initials(me))}</button><span>${esc(fullName(me))}<br><small>${esc(me.type)}</small></span>`;
+  m.innerHTML=`<button type="button" class="avatar" data-menu aria-label="תפריט משתמש" style="border:0;padding:0;overflow:hidden;cursor:pointer;${me.color&&!me.photo?"background:"+esc(me.color)+";color:#fff":""}">${me.photo?`<img ${msrc(me.photo)} alt="" style="width:100%;height:100%;object-fit:cover">`:esc(initials(me))}</button><span>${esc(fullName(me))}<br><small>${esc(me.type)}</small></span>`;
   const items=navItems();if(!items.some(x=>x[0]===view))view=items[0][0];
   const unread=unreadCount();
   const oc=visibleOrders().filter(o=>matchFilter(o,ofilter)).length;const pk=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&trk(o.id).leftAt&&!trk(o.id).returnedAt).length;
@@ -987,7 +987,7 @@ function openOrderForm(id){
     <div class="field"><label for="f_invName">שם לחשבונית</label><input id="f_invName" value="${esc(o.invName)}" placeholder="ריק = שם הלקוח"></div>
     <div class="field"><label for="f_invDetails">מה לפרט בחשבונית</label><input id="f_invDetails" value="${esc(o.invDetails)}"></div>
     <div class="field full"><label for="f_notes">הערות להזמנה</label><textarea id="f_notes" rows="2">${esc(o.notes)}</textarea></div>
-    <div class="field full"><label>צילום הזמנה</label><input type="file" id="f_photo" accept="image/*"><div id="pv">${o.photoUrl?`<img src="${esc(o.photoUrl)}" style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`:""}</div></div>
+    <div class="field full"><label>צילום הזמנה</label><input type="file" id="f_photo" accept="image/*"><div id="pv">${o.photoUrl?`<img ${msrc(o.photoUrl)} style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`:""}</div></div>
    </div><div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-cancel>ביטול</button></div></form>`,m=>{
     let photo=o.photoUrl||"",dirty=false;const formPv=id?pvOf(o):PV;
     const readBreads=()=>{const r={};document.querySelectorAll("[data-br]").forEach(i=>{if(+i.value>0)r[i.dataset.br]=Math.round(+i.value)});return r};
@@ -1050,7 +1050,7 @@ function openOrderForm(id){
     $("of").addEventListener("input",()=>{dirty=true;sync()});$("of").addEventListener("change",sync);sync();
     {const pb=$("pastryBtn");if(pb)pb.onclick=()=>{const bx=$("mi_pastry");bx.hidden=!bx.hidden;pb.setAttribute("aria-expanded",String(!bx.hidden))}}
     m.querySelectorAll("[data-tg]").forEach(tg=>{tg.onclick=()=>{const bx=$("mi_"+tg.dataset.tg);bx.hidden=!bx.hidden;tg.textContent=bx.hidden?"הצג אפשרויות":"הסתר אפשרויות";tg.setAttribute("aria-expanded",String(!bx.hidden))}});
-    $("f_photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=await upload(f);if(u){photo=u;$("pv").innerHTML=`<img src="${esc(u)}" style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`}};
+    $("f_photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=await upload(f);if(u){photo=u;$("pv").innerHTML=`<img ${msrc(u)} style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`}};
     guardClose(m,()=>dirty);
     $("of").onsubmit=async ev=>{
       ev.preventDefault();
@@ -1123,10 +1123,10 @@ function drawDetail(){
    <div class="c-big">${esc(o.type)} · ${esc(o.qty)} מנות</div>${o.eventType?`<div class="c-sub">סוג האירוע: ${esc(o.eventType)}</div>`:""}<div class="c-sub"><b>${esc(kindLbl(o))}</b>${wareOf(o)?" · "+esc(wareOf(o)):""}</div>${o.rice==="אורז לבן"||(o.menu&&(o.menu.sides||[]).includes("אורז לבן"))?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}
    <div class="c-sub win-box" style="direction:ltr">${esc(o.window)}</div>
    <div style="display:flex;flex-direction:column;align-items:center;width:100%">${drv?`<div class="c-drv" style="background:${esc(drv.color||"#8A7767")};margin-top:6px">${esc(fullName(drv))}<small>${esc(vehLabel(veh)||"ללא רכב")}</small></div>`:""}
-   ${veh?(veh.photo?`<img class="avatar" style="width:64px;height:64px;display:block;align-self:center;margin-top:8px;cursor:zoom-in" data-big="${esc(veh.photo)}" src="${esc(veh.photo)}" alt="${esc(vehLabel(veh))}">`:`<span class="avatar" style="width:64px;height:64px;align-self:center;margin-top:8px;font-size:12px">רכב</span>`):""}${isDriver()&&act&&drv?`<button class="btn sm" type="button" data-chveh style="margin-top:8px;align-self:center;min-height:28px;padding:0 10px;font-size:13px">שינוי רכב</button>`:""}</div>
+   ${veh?(veh.photo?`<img class="avatar" style="width:64px;height:64px;display:block;align-self:center;margin-top:8px;cursor:zoom-in" data-big="${esc(veh.photo)}" ${msrc(veh.photo)} alt="${esc(vehLabel(veh))}">`:`<span class="avatar" style="width:64px;height:64px;align-self:center;margin-top:8px;font-size:12px">רכב</span>`):""}${isDriver()&&act&&drv?`<button class="btn sm" type="button" data-chveh style="margin-top:8px;align-self:center;min-height:28px;padding:0 10px;font-size:13px">שינוי רכב</button>`:""}</div>
    <div class="c-name" style="text-align:center;margin-top:12px">שם הלקוח: ${esc(o.first)} ${esc(o.last)}</div>${phones.length?`<div class="call" style="margin-top:4px">${phones.map(p=>`<a href="tel:${esc(String(p).replace(/[^\d+]/g,""))}">📞 ${esc(p)}</a>`).join("")}</div>`:""}
    <div class="c-sub" style="margin-top:8px">סכום ${money(tt.total)} · שולם ${money(paid)}${tt.total-paid>0.5?` · <b style="color:var(--bad)">יתרה ${money(tt.total-paid)}</b>`:""}${isStaff()?`<div style="margin-top:6px"><button class="btn sm" type="button" data-tm>✎ עריכת מחיר כולל</button>${tt.manual!=null?` <span class="c-sub">(מחיר ידני, החישוב האוטומטי: ${money(tt.auto)})</span>`:""}</div>`:""}</div>
-   ${o.photoUrl?`<div class="sec"><h3>צילום הזמנה</h3><a href="${esc(o.photoUrl)}" target="_blank" rel="noopener"><img src="${esc(o.photoUrl)}" style="max-width:100%;max-height:160px;border-radius:10px" alt=""></a></div>`:""}
+   ${o.photoUrl?`<div class="sec"><h3>צילום הזמנה</h3><img data-big="${esc(o.photoUrl)}" ${msrc(o.photoUrl)} style="max-width:100%;max-height:160px;border-radius:10px;cursor:zoom-in" alt="צילום הזמנה"></div>`:""}
    <div class="steps">
      ${S("load",isPickO(o)?"העמסה ללקוח":"התחלתי להעמיס",t.loadAt?(isPickO(o)?"הועמסה ללקוח ":"הועמס ")+hhmm(t.loadAt)+(t.loadMissing&&t.loadMissing.length?" · חסר: "+esc(t.loadMissing.join(", ")):""):t.loadStartAt?"בטעינה":"")}
      ${isPickO(o)?"":`${S("left","יצאתי לדרך",t.leftAt?hhmm(t.leftAt):"")}
@@ -1148,7 +1148,7 @@ function drawDetail(){
    ${isStaff()?`<div class="sec"><h3>היסטוריה</h3><div id="hist"><button class="btn sm" type="button" data-hist>הצג היסטוריה</button></div></div>`:""}
    ${isAdmin()?`<div class="sec"><h3>ניהול (אדמין)</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-aedit>✐ עריכת פרטי ההזמנה</button><button class="btn" type="button" data-atrk>עריכת מעקב ותשלומים</button><button class="btn bad" type="button" data-rstg="${esc(o.id)}">איפוס שלבים</button></div></div>`:""}
    <div class="sec"><h3>גישה לציוד (לנהג שאוסף)</h3>
-     ${acc.length?`<div class="media">${acc.map((m,i)=>m.type==="video"?`<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>`:`<a href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(m.url)}" alt="" loading="lazy"></a>`).join("")}</div>`:""}
+     ${acc.length?`<div class="media">${acc.map((m,i)=>m.type==="video"?`<video ${msrc(m.url,1)} controls playsinline preload="metadata"></video>`:`<img data-big="${esc(m.url)}" ${msrc(m.url)} style="cursor:zoom-in" alt="">`).join("")}</div>`:""}
      <div class="field"><label for="an">הערה על הגישה</label><input id="an" value="${esc(t.accessNote||"")}" ${canMedia?"":"disabled"}></div>
      ${canMedia?`<label class="btn" style="display:flex;justify-content:center;align-items:center;margin-top:8px;cursor:pointer">📷 הוסף תמונה או סרטון<input type="file" id="mf" accept="image/*,video/*" style="display:none"></label>`:""}
    </div>
@@ -1458,7 +1458,7 @@ function pickVehicle(o){
 }
 
 /* ============ pickup (equipment collection) ============ */
-function pickVehHtml(o,pd){const v=(pd&&vehicles.get(pd.vehicleId))||effVehicle(o);if(!v)return "";const l=stripVeh([v.company,v.model].filter(Boolean).join(" "));return `<span class="row" style="gap:6px;flex-wrap:nowrap">${v.photo?`<img class="avatar" style="width:48px;height:48px" data-big="${esc(v.photo)}" src="${esc(v.photo)}" alt="${esc(l)}">`:""}<b>${esc(l)}</b></span>`}
+function pickVehHtml(o,pd){const v=(pd&&vehicles.get(pd.vehicleId))||effVehicle(o);if(!v)return "";const l=stripVeh([v.company,v.model].filter(Boolean).join(" "));return `<span class="row" style="gap:6px;flex-wrap:nowrap">${v.photo?`<img class="avatar" style="width:48px;height:48px" data-big="${esc(v.photo)}" ${msrc(v.photo)} alt="${esc(l)}">`:""}<b>${esc(l)}</b></span>`}
 function renderPickup(){
   const list=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&trk(o.id).leftAt&&!trk(o.id).returnedAt).sort((a,b)=>a.date.localeCompare(b.date));
   let h=`<div class="bar"><b>הזמנות שסופקו וממתינות לאיסוף ציוד</b></div>`;
@@ -1530,7 +1530,7 @@ function renderUsers(){
    <div class="bar">${defs.map(([k,lb])=>`<button class="chip" type="button" data-uf="${esc(k)}" aria-pressed="${ufilter.has(k)}">${lb}</button>`).join("")}</div>
    <div class="notice" style="font-weight:500">הכניסה לאפליקציה היא בשם מלא וקוד בן 4 ספרות. כל משתמש צריך גם להיות מוזמן לאפליקציה: נהג ומטבח כמשתתף, משרד כעורך.</div>
    <div class="tw"><table class="tbl"><thead><tr><th>תמונה</th><th>שם פרטי</th><th>שם משפחה</th><th>קוד</th><th>טלפון</th><th>תאריך לידה</th><th>סוג</th><th>צבע</th><th></th></tr></thead><tbody>
-   ${l.map(u=>`<tr class="${u.active===false?"gone":""}"><td>${u.photo?`<img class="avatar" src="${esc(u.photo)}" alt="">`:`<span class="avatar">${esc(initials(u))}</span>`}</td><td>${esc(u.first)}</td><td>${esc(u.last)}</td><td>${u.pinHash?"••••":""}</td><td style="direction:ltr;text-align:right">${esc(fmtPhone(u.phone))}</td><td>${esc(fmtBirth(u.birth))}</td><td>${esc(u.type||"")}</td><td><span class="dot" style="background:${esc(u.color||"#ccc")}"></span></td>
+   ${l.map(u=>`<tr class="${u.active===false?"gone":""}"><td>${u.photo?`<img class="avatar" ${msrc(u.photo)} alt="">`:`<span class="avatar">${esc(initials(u))}</span>`}</td><td>${esc(u.first)}</td><td>${esc(u.last)}</td><td>${u.pinHash?"••••":""}</td><td style="direction:ltr;text-align:right">${esc(fmtPhone(u.phone))}</td><td>${esc(fmtBirth(u.birth))}</td><td>${esc(u.type||"")}</td><td><span class="dot" style="background:${esc(u.color||"#ccc")}"></span></td>
    <td style="white-space:nowrap"><button class="ib" type="button" data-ue="${esc(u.id)}" aria-label="עריכה">✏️</button> <button class="ib" type="button" data-ud="${esc(u.id)}" aria-label="מחיקה">🗑️</button></td></tr>`).join("")||`<tr><td colspan="9" class="empty">אין משתמשים</td></tr>`}
    </tbody></table></div>`;
   $("addUser").onclick=()=>openUserForm(null);
@@ -1556,13 +1556,13 @@ function openUserForm(id){
    <div class="field"><label for="u_type">סוג משתמש</label><input id="u_type" list="tl" value="${esc(u.type)}" placeholder="בחר או הקלד חדש ולחץ Enter"><datalist id="tl">${allTypes().map(t=>`<option value="${esc(t)}">`).join("")}</datalist></div>
    <div class="field full" id="vehF" hidden><label for="u_veh">רכב</label><select id="u_veh"><option value=""></option>${[...vehicles.values()].filter(v=>v.active!==false).map(v=>`<option value="${esc(v.id)}"${v.id===u.vehicleId?" selected":""}>${esc(vehLabel(v))}</option>`).join("")}</select></div>
    <div class="field full"><label>צבע משתמש</label><div class="colors">${COLORS.map(c=>`<button type="button" class="cc" data-c="${c}" style="background:${c}" aria-label="צבע" aria-pressed="${c===color}"></button>`).join("")}</div></div>
-   <div class="field full"><label>תמונה</label><input type="file" id="u_photo" accept="image/*"><div id="u_pv">${photo?`<img class="avatar" style="width:60px;height:60px;margin-top:6px" src="${esc(photo)}" alt="">`:""}</div></div>
+   <div class="field full"><label>תמונה</label><input type="file" id="u_photo" accept="image/*"><div id="u_pv">${photo?`<img class="avatar" style="width:60px;height:60px;margin-top:6px" ${msrc(photo)} alt="">`:""}</div></div>
   </div><div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-cancel>ביטול</button></div></form>`,m=>{
     const sync=()=>{$("vehF").hidden=$("u_type").value.trim()!=="נהג"};sync();
     $("uf").addEventListener("input",()=>{dirty=true;sync()});
     $("u_phone").onblur=e=>{e.target.value=fmtPhone(e.target.value)};
     m.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{color=b.dataset.c;m.querySelectorAll("[data-c]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));dirty=true});
-    $("u_photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=await upload(f);if(url){photo=url;dirty=true;$("u_pv").innerHTML=`<img class="avatar" style="width:60px;height:60px;margin-top:6px" src="${esc(url)}" alt="">`}};
+    $("u_photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=await upload(f);if(url){photo=url;dirty=true;$("u_pv").innerHTML=`<img class="avatar" style="width:60px;height:60px;margin-top:6px" ${msrc(url)} alt="">`}};
     $("u_type").addEventListener("keydown",async e=>{
       if(e.key!=="Enter")return;e.preventDefault();
       const v=e.target.value.trim();if(!v||allTypes().includes(v))return;
@@ -1594,12 +1594,12 @@ function openUserForm(id){
 }
 
 /* ============ vehicles ============ */
-document.addEventListener("click",e=>{const i=e.target.closest("[data-big]");if(!i)return;e.stopPropagation();const d=document.createElement("div");d.className="ov";d.style.zIndex=95;d.style.alignItems="center";d.style.background="rgba(0,0,0,.85)";d.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:16px;margin:auto;max-width:100%"><img src="${esc(i.dataset.big)}" alt="תמונת רכב" style="max-width:100%;max-height:75vh;border-radius:12px;object-fit:contain"><button type="button" class="x" data-bigx aria-label="סגירה" style="position:static;width:48px;height:48px;font-size:22px;color:#000">✕</button></div>`;d.onclick=ev=>{if(ev.target===d||ev.target.closest("[data-bigx]"))d.remove()};document.body.appendChild(d)},true);
+document.addEventListener("click",e=>{const i=e.target.closest("[data-big]");if(!i)return;e.stopPropagation();const d=document.createElement("div");d.className="ov";d.style.zIndex=95;d.style.alignItems="center";d.style.background="rgba(0,0,0,.85)";d.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:16px;margin:auto;max-width:100%"><img ${msrc(i.dataset.big)} alt="תמונה" style="max-width:100%;max-height:75vh;border-radius:12px;object-fit:contain"><button type="button" class="x" data-bigx aria-label="סגירה" style="position:static;width:48px;height:48px;font-size:22px;color:#000">✕</button></div>`;d.onclick=ev=>{if(ev.target===d||ev.target.closest("[data-bigx]"))d.remove()};document.body.appendChild(d)},true);
 function renderVehicles(){
   const l=[...vehicles.values()].sort((a,b)=>(a.company||"").localeCompare(b.company||"","he"));
   $("app").innerHTML=`<div class="bar"><button class="btn pri" id="addVeh" type="button">הוספת רכב</button></div>
   <div class="tw"><table class="tbl"><thead><tr><th>חברה</th><th>דגם</th><th>צבע</th><th>מספר</th><th>תמונה</th><th></th></tr></thead><tbody>
-  ${l.map(v=>`<tr class="${v.active===false?"gone":""}"><td>${esc(v.company)}</td><td>${esc(v.model)}</td><td>${esc(v.color)}</td><td style="direction:ltr;text-align:right">${esc(v.number)}</td><td>${v.photo?`<img class="avatar" style="width:56px;height:56px;cursor:zoom-in" data-big="${esc(v.photo)}" src="${esc(v.photo)}" alt="">`:""}</td>
+  ${l.map(v=>`<tr class="${v.active===false?"gone":""}"><td>${esc(v.company)}</td><td>${esc(v.model)}</td><td>${esc(v.color)}</td><td style="direction:ltr;text-align:right">${esc(v.number)}</td><td>${v.photo?`<img class="avatar" style="width:56px;height:56px;cursor:zoom-in" data-big="${esc(v.photo)}" ${msrc(v.photo)} alt="">`:""}</td>
   <td style="white-space:nowrap"><button class="ib" type="button" data-ve="${esc(v.id)}" aria-label="עריכה">✏️</button> ${v.active===false?`<button class="btn sm" type="button" data-vr="${esc(v.id)}">שחזור</button> <button class="btn sm bad" type="button" data-vx="${esc(v.id)}">מחיקה לגמרי</button>`:`<button class="ib" type="button" data-vd="${esc(v.id)}" aria-label="מחיקה">🗑️</button>`}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">אין רכבים</td></tr>`}</tbody></table></div>`;
   $("addVeh").onclick=()=>openVehForm(null);
 }
@@ -1620,10 +1620,10 @@ function openVehForm(id){
    <div class="field"><label for="v_model">דגם רכב</label><input id="v_model" value="${esc(v.model)}"></div>
    <div class="field"><label for="v_color">צבע רכב</label><input id="v_color" value="${esc(v.color)}"></div>
    <div class="field"><label for="v_number">מספר רכב</label><input id="v_number" value="${esc(v.number)}"></div>
-   <div class="field full"><label>תמונה</label><input type="file" id="v_photo" accept="image/*"><div id="v_pv">${photo?`<img class="avatar" style="width:80px;height:80px;margin-top:6px;cursor:zoom-in" data-big="${esc(photo)}" src="${esc(photo)}" alt="">`:""}</div></div>
+   <div class="field full"><label>תמונה</label><input type="file" id="v_photo" accept="image/*"><div id="v_pv">${photo?`<img class="avatar" style="width:80px;height:80px;margin-top:6px;cursor:zoom-in" data-big="${esc(photo)}" ${msrc(photo)} alt="">`:""}</div></div>
   </div><div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-cancel>ביטול</button></div></form>`,m=>{
     $("vf").addEventListener("input",()=>dirty=true);
-    $("v_photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=await upload(f);if(u){photo=u;dirty=true;$("v_pv").innerHTML=`<img class="avatar" style="width:80px;height:80px;margin-top:6px;cursor:zoom-in" data-big="${esc(u)}" src="${esc(u)}" alt="">`}};
+    $("v_photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=await upload(f);if(u){photo=u;dirty=true;$("v_pv").innerHTML=`<img class="avatar" style="width:80px;height:80px;margin-top:6px;cursor:zoom-in" data-big="${esc(u)}" ${msrc(u)} alt="">`}};
     guardClose(m,()=>dirty);
     $("vf").onsubmit=async ev=>{
       ev.preventDefault();
@@ -1662,7 +1662,7 @@ function renderRoutes(){
     const list=routeFor(d.id,date);
     if(!list.length&&isDriver())continue;
     const pl=plan(list);const doc=routes.get(date+"_"+d.id);
-    h+=`<div class="sec"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:${esc(d.color||"var(--ink)")};font-size:16px;margin:0">${esc(fullName(d))} · ${list.length} משלוחים</h3>${(()=>{const v=(list.length&&effVehicle(list[0]))||vehicles.get(d.vehicleId);return v?`<span style="display:flex;flex-direction:column;align-items:center;gap:4px;direction:rtl"><b>${esc([v.company,v.model].filter(Boolean).join(" "))}</b>${v.photo?`<img src="${esc(v.photo)}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px">`:""}</span>`:""})()}</div>
+    h+=`<div class="sec"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:${esc(d.color||"var(--ink)")};font-size:16px;margin:0">${esc(fullName(d))} · ${list.length} משלוחים</h3>${(()=>{const v=(list.length&&effVehicle(list[0]))||vehicles.get(d.vehicleId);return v?`<span style="display:flex;flex-direction:column;align-items:center;gap:4px;direction:rtl"><b>${esc([v.company,v.model].filter(Boolean).join(" "))}</b>${v.photo?`<img ${msrc(v.photo)} alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px">`:""}</span>`:""})()}</div>
       ${pl.leave!=null?`<div class="c-sub">יציאה מומלצת ${hm(pl.leave)} (הערכה)</div>`:""}
       ${list.length?pl.stops.map((s,i)=>`<div class="ro" data-open="${esc(s.o.id)}" style="cursor:pointer"><span class="n">${i+1}</span><span style="flex:1"><b>${esc(s.o.first)} ${esc(s.o.last)}</b><br><small>${esc(addrOf(s.o))} · ${esc(s.o.window)}${s.arr!=null?" · הגעה ~"+hm(s.arr):""}</small></span>
       <button class="ib" type="button" data-rm="${esc(d.id)}|${i}|-1" aria-label="למעלה">▲</button><button class="ib" type="button" data-rm="${esc(d.id)}|${i}|1" aria-label="למטה">▼</button></div>`).join(""):`<div class="empty">אין משלוחים</div>`}
@@ -2264,6 +2264,49 @@ const idb=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{tr
   const tx=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction("kv",mode);const s=t.objectStore("kv");const out=fn(s);t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
   return {get:k=>tx("readonly",s=>s.get(k)).catch(()=>undefined),put:(k,v)=>tx("readwrite",s=>{s.put(v,k)}).catch(()=>{}),del:k=>tx("readwrite",s=>{s.delete(k)}).catch(()=>{}),clear:()=>tx("readwrite",s=>{s.clear()}).catch(()=>{})};
 })();
+/* ============ תמונות וסרטונים: נפתחים רק למשתמש מחובר ============
+   הקבצים יושבים ב־Storage. האפליקציה לא טוענת אותם מכתובת ציבורית: היא מורידה כל תמונה עם הכניסה של המשתמש ושומרת עותק בטלפון,
+   כך שהתמונה נפתחת גם בלי קליטה. מהכתובת שנשמרה בהזמנה (גם בהזמנות ישנות) לוקחים רק את שם הקובץ.
+   סרטון נפתח דרך קישור זמני לשעה, ובלי קליטה רק אם הוא עוד שמור בטלפון. */
+const MPIX="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+const MC_MAX=80*1024*1024,MC_ONE=8*1024*1024;
+const mediaName=u=>{const m=/\/storage\/v1\/object\/(?:public|sign|authenticated)\/media\/([^?#]+)/.exec(String(u||""));if(!m)return null;try{return decodeURIComponent(m[1])}catch(e){return m[1]}};
+const mediaUrls=new Map(),mediaWait=new Map();
+/* מחזיר את המאפיינים של התמונה לתבנית. קובץ שלנו מקבל data-m וכתובת זמנית, ומקבל את הכתובת האמיתית כשהוא מוכן */
+function msrc(u,video){const n=mediaName(u);if(!n)return `src="${esc(u||"")}"`;const b=mediaUrls.get(n);return (b?`src="${b}" `:video?"":`src="${MPIX}" `)+`data-m="${esc(n)}"`+(video?` data-mv="1"`:"")}
+let mcQ=Promise.resolve();
+function mcSave(n,blob){
+  if(!n||!blob||!blob.size||blob.size>MC_ONE)return;
+  const job=async()=>{
+    const ix=(await idb.get("mc:idx"))||{};await idb.put("mc:"+n,blob);ix[n]={s:blob.size,t:Date.now()};
+    let tot=Object.values(ix).reduce((a,x)=>a+(+x.s||0),0);const old=Object.keys(ix).sort((a,b)=>ix[a].t-ix[b].t);
+    while(tot>MC_MAX&&old.length){const k=old.shift();if(k===n)continue;tot-=+ix[k].s||0;delete ix[k];await idb.del("mc:"+k)}
+    await idb.put("mc:idx",ix);
+  };
+  mcQ=mcQ.then(job,job);return mcQ;
+}
+function mediaResolve(n,video){
+  if(mediaUrls.has(n))return Promise.resolve(mediaUrls.get(n));
+  if(mediaWait.has(n))return mediaWait.get(n);
+  const p=(async()=>{
+    let blob=(await idb.get("mc:"+n))||(await idb.get("m:"+n));
+    if(!blob){
+      if(!sb)throw new Error("no client");
+      if(video){const r=await withTimeout(sb.storage.from("media").createSignedUrl(n,3600),20000);if(r.error)throw r.error;return r.data.signedUrl}
+      const r=await withTimeout(sb.storage.from("media").download(n),60000);if(r.error)throw r.error;blob=r.data;mcSave(n,blob);
+    }
+    const u=URL.createObjectURL(blob);mediaUrls.set(n,u);return u;
+  })();
+  mediaWait.set(n,p);const done=()=>mediaWait.delete(n);p.then(done,done);return p;
+}
+function mediaHydrate(){
+  document.querySelectorAll("[data-m]:not([data-mh])").forEach(el=>{
+    el.setAttribute("data-mh","1");const n=el.dataset.m;
+    mediaResolve(n,!!el.dataset.mv).then(u=>{if(el.dataset.m===n&&el.getAttribute("src")!==u)el.src=u},()=>{el.setAttribute("data-mh","x")});
+  });
+}
+if(typeof MutationObserver!=="undefined"){let mhT=false;new MutationObserver(()=>{if(mhT)return;mhT=true;setTimeout(()=>{mhT=false;mediaHydrate()},0)}).observe(document.documentElement,{childList:true,subtree:true})}
+if(typeof window!=="undefined")window.addEventListener("online",()=>{document.querySelectorAll('[data-mh="x"]').forEach(el=>el.removeAttribute("data-mh"));setTimeout(mediaHydrate,1500)});
 function makeDb(c,hooks={}){
   const clone=o=>JSON.parse(JSON.stringify(o==null?{}:o));
   /* ---- תור הפעולות ---- */
@@ -2306,7 +2349,7 @@ function makeDb(c,hooks={}){
       const blob=await idb.get("m:"+op.name);if(!blob)return;
       r=await c.storage.from("media").upload(op.name,blob,{contentType:op.type||undefined,cacheControl:"31536000"});
       if(r.error&&(r.error.statusCode==="409"||r.error.status===409||/exist/i.test(r.error.message||"")))r={};
-      if(!r.error)idb.del("m:"+op.name);
+      if(!r.error){mcSave(op.name,blob);idb.del("m:"+op.name)}
     }
     if(r&&r.error)throw Object.assign({},r.error,{status:r.status!=null?r.status:r.error.status,message:r.error.message,name:r.error.name});
   }
@@ -2449,14 +2492,14 @@ function makeDb(c,hooks={}){
   /* תשלום נוסף או מוסר בשרת כפריט בודד. לכל תשלום יש מזהה, כך ששליחה חוזרת אחרי חזרת קליטה לא יוצרת כפילות */
   const addPayment=(orderId,pay)=>write({t:"rpc",fn:"track_add_payment",args:{p_order_id:orderId,p_payment:clone(pay)},coll:"track",id:orderId,append:{key:"payments",item:clone(pay)}});
   const removePayment=(orderId,pay)=>write({t:"rpc",fn:"track_remove_payment",args:{p_order_id:orderId,p_payment_id:pay.id||null,p_at:+pay.at||0},coll:"track",id:orderId,remove:{key:"payments",id:pay.id||null,at:+pay.at||0}});
-  /* תמונה או סרטון: בלי קליטה הקובץ נשמר במכשיר ועולה כשהחיבור חוזר. הכתובת שלו ידועה מראש */
+  /* תמונה או סרטון: בלי קליטה הקובץ נשמר במכשיר ועולה כשהחיבור חוזר. הכתובת נשמרת בפורמט הקבוע, והתמונה נפתחת דרך msrc רק למשתמש מחובר */
   async function upload(file){
     const ext=((file.name||"").split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"bin";
     const name=newId()+"."+ext;
     const url=c.storage.from("media").getPublicUrl(name).data.publicUrl;
     const direct=!outbox.length&&net.online&&!(typeof navigator!=="undefined"&&navigator.onLine===false);
     if(direct){
-      try{const r=await withTimeout(c.storage.from("media").upload(name,file,{contentType:file.type||undefined,cacheControl:"31536000"}),60000);if(r.error)throw r.error;return {url}}
+      try{const r=await withTimeout(c.storage.from("media").upload(name,file,{contentType:file.type||undefined,cacheControl:"31536000"}),60000);if(r.error)throw r.error;mcSave(name,file);return {url}}
       catch(e){if(!netErr(e))throw e;setOnline(false)}
     }
     await idb.put("m:"+name,file);
