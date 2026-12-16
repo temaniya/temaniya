@@ -177,13 +177,13 @@ input,select,textarea{font-size:16px}
 .srow .sr1{display:flex;justify-content:space-between;gap:10px;font-size:15px}.srow .sr2{font-size:18px;font-weight:800}.srow .sr3{color:var(--muted);font-size:14px}.srow .sr4{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 .srow.sclosed{opacity:.8;border-style:dashed}.smut{color:var(--muted);font-size:14px}.stag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink)}
 /* גודל טקסט וכפתורים: נבחר בתפריט המשתמש, נשמר בטלפון. רגיל = בלי zoom בכלל */
-html[data-fs]{zoom:var(--z)}html[data-fs=s]{--z:.9}html[data-fs=l]{--z:1.15}html[data-fs=xl]{--z:1.3}
-html[data-fs=s] :is(input,select,textarea){font-size:18px!important}
+html[data-fs]{zoom:var(--z);-webkit-text-size-adjust:none;text-size-adjust:none}html[data-fs=xs]{--z:.8}html[data-fs=s]{--z:.9}html[data-fs=l]{--z:1.15}html[data-fs=xl]{--z:1.3}
+html[data-fs=s] :is(input,select,textarea){font-size:18px!important}html[data-fs=xs] :is(input,select,textarea){font-size:20px!important}
 html[data-fs] .fullm,html[data-fs] .modal.dpm{min-height:calc(100vh / var(--z));min-height:calc(100dvh / var(--z))}html[data-fs] .pdlg{max-height:calc(90vh / var(--z))}html[data-fs] .netbar{max-width:calc(92vw / var(--z))}html[data-fs] .toast{max-width:calc(90vw / var(--z))}html[data-fs] img[style*="75vh"]{max-height:calc(75vh / var(--z))!important}
 @media print{html[data-fs]{zoom:1!important}}
 h1{min-width:0}.ttl{overflow:hidden;text-overflow:ellipsis}@media (max-width:600px){html[data-fs=xl] .ttl{display:none}}
-.fsl{font-weight:800;font-size:17px;margin:14px 0 8px}.fsg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(100%,420px);margin:0 auto}
-.fsg button{min-height:60px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;cursor:pointer}.fsg button b{line-height:1}.fsg button small{font-size:13px;font-weight:700;line-height:1.1}
+.fsl{font-weight:800;font-size:17px;margin:14px 0 8px}.fsg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(100%,420px);margin:0 auto}
+.fsg button{min-height:60px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;cursor:pointer}.fsg button b{line-height:1}.fsg button small{font-size:12px;font-weight:700;line-height:1.1}
 .fsg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
 <div class="wrap">
@@ -295,7 +295,7 @@ async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncod
 function applyTheme(){const mq=window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches;const s=ls("theme")||(mq?"dark":"light");document.documentElement.dataset.theme=s;const b=$("themeBtn");if(b){b.textContent=s==="dark"?"☀️":"🌙";b.setAttribute("aria-label",s==="dark"?"מעבר למצב בהיר":"מעבר למצב כהה")}}
 applyTheme();$("themeBtn").onclick=()=>{ls("theme",document.documentElement.dataset.theme==="dark"?"light":"dark");applyTheme()};
 try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{ls("theme",null);try{localStorage.removeItem("theme")}catch(e){}applyTheme()})}catch(e){}
-const FS=[["s","קטן",.9],["","רגיל",1],["l","גדול",1.15],["xl","גדול מאוד",1.3]];
+const FS=[["xs","קטן מאוד",.8],["s","קטן",.9],["","רגיל",1],["l","גדול",1.15],["xl","גדול מאוד",1.3]];
 function applyFs(){const v=ls("fs")||"",r=document.documentElement;if(v&&FS.some(f=>f[0]===v))r.dataset.fs=v;else delete r.dataset.fs}
 function fsPicker(){const v=document.documentElement.dataset.fs||"";return `<div class="fsl">גודל טקסט וכפתורים</div><div class="fsg" role="group" aria-label="גודל טקסט וכפתורים">${FS.map(([k,l,z])=>`<button type="button" data-fsset="${k}" aria-pressed="${v===k}"><b style="font-size:${Math.round(18*z)}px">א</b><small>${l}</small></button>`).join("")}</div>`}
 applyFs();document.addEventListener("click",e=>{const b=e.target.closest("[data-fsset]");if(!b)return;const k=b.dataset.fsset;ls("fs",k);applyFs();document.querySelectorAll("[data-fsset]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.fsset===k)))});
@@ -620,7 +620,7 @@ function render(){
   if(!ready()){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="empty">טוען…</div>`;return}
   if(blocked){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="login"><h2>אין גישה</h2><p>נא לפנות למנהל המערכת.</p><div class="mfoot"><button class="btn" type="button" data-sw>התנתקות</button></div></div>`;return}
   if(!me){m.innerHTML="";nav.innerHTML="";renderLogin();return}
-  m.innerHTML=`<button type="button" class="avatar" data-menu aria-label="תפריט משתמש" style="border:0;padding:0;overflow:hidden;cursor:pointer;${me.color&&!me.photo?"background:"+esc(me.color)+";color:#fff":""}">${me.photo?`<img ${msrc(me.photo)} alt="" style="width:100%;height:100%;object-fit:cover">`:esc(initials(me))}</button><span>${esc(fullName(me))}<br><small>${esc(me.type)}</small></span>`;
+  m.innerHTML=`<button type="button" class="avatar" data-menu aria-label="תפריט משתמש" style="border:0;padding:0;overflow:hidden;cursor:pointer;${me.color&&!me.photo?"background:"+esc(me.color)+";color:#fff":""}">${me.photo?`<img ${msrc(me.photo)} alt="" style="width:100%;height:100%;object-fit:cover">`:esc(initials(me))}</button><span data-menu style="cursor:pointer">${esc(fullName(me))}<br><small>${esc(me.type)}</small></span>`;
   const items=navItems();if(!items.some(x=>x[0]===view))view=items[0][0];
   const unread=unreadCount();
   const oc=visibleOrders().filter(o=>matchFilter(o,ofilter)).length;const pk=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&trk(o.id).leftAt&&!trk(o.id).returnedAt).length;
@@ -840,7 +840,7 @@ function renderLogin(){
    <div class="field"><label for="l_name">שם מלא</label><input id="l_name" required></div>
    <div class="field" style="margin-top:10px"><label for="l_pin">קוד כניסה</label><input id="l_pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" pattern="\\d{4,8}" required></div>
    ${loginMsg?`<div class="notice">${esc(loginMsg)}</div>`:""}
-   <div class="mfoot"><button class="btn pri" type="submit">כניסה</button></div><div style="margin-top:22px;text-align:center">${fsPicker()}</div></form>`;
+   <div class="mfoot"><button class="btn pri" type="submit">כניסה</button></div></form>`;
   $("lf").onsubmit=async ev=>{
     ev.preventDefault();
     const nm=$("l_name").value.trim().replace(/\s+/g," "),pin=$("l_pin").value;
