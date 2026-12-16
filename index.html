@@ -52,6 +52,8 @@ nav{display:flex;gap:6px;overflow-x:auto;max-width:1100px;margin:6px auto 0;padd
 .stbadge.st-cancelled{background:var(--bad-soft);color:var(--bad)}
 .histrow{font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}
 .flag{font-size:15px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bad-soft);color:var(--bad)}
+.kpend{display:inline-block;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:0 10px;font-weight:800;font-size:14px;white-space:nowrap}
+.kcan{display:inline-block;background:var(--bad);color:#fff;border-radius:6px;padding:2px 10px;font-weight:800}
 .tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .tbl th{background:var(--accent-soft);text-align:start;padding:9px 10px;font-size:13px}
 .tbl td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:middle}
@@ -575,7 +577,7 @@ function render(){
   const items=navItems();if(!items.some(x=>x[0]===view))view=items[0][0];
   const unread=unreadCount();
   const oc=visibleOrders().filter(o=>matchFilter(o,ofilter)).length;const pk=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&trk(o.id).leftAt&&!trk(o.id).returnedAt).length;
-  nav.innerHTML=items.map(([k,l])=>`<button class="tab" type="button" data-v="${k}" aria-pressed="${view===k}">${l}${k==="notifs"&&unread?`<span class="badge">${unread}</span>`:""}${k==="orders"&&oc?`<span class="badge" aria-label="${oc} הזמנות מוצגות">${oc}</span>`:""}${k==="kitchen"?(()=>{const kc=[...orders.values()].filter(o=>!isCancelled(o)&&o.date===todayS()&&!trk(o.id).prepStartAt&&!trk(o.id).readyAt&&!trk(o.id).downAt&&!trk(o.id).loadStartAt&&!trk(o.id).leftAt).length;return kc?`<span class="badge" aria-label="${kc} ממתינות להכנה">${kc}</span>`:""})():""}${k==="prep"?(()=>{const c=prepBadge();return c?`<span class="badge" aria-label="${c} דורשות טיפול">${c}</span>`:""})():""}${k==="pickup"&&pk?`<span class="badge" aria-label="${pk} ממתינות לאיסוף">${pk}</span>`:""}${k==="issues"?(()=>{const ic=openIssues().length;return ic?`<span class="badge" aria-label="${ic} הזמנות פתוחות">${ic}</span>`:""})():""}${k==="bakery"?(()=>{const bc=[...orders.values()].filter(o=>!isCancelled(o)&&o.date===bakeDate&&(o.type==="מרק עוף"||o.type==="מרק בשר")).length;return bc?`<span class="badge" aria-label="${bc} הזמנות למאפיה">${bc}</span>`:""})():""}</button>`).join("");
+  nav.innerHTML=items.map(([k,l])=>`<button class="tab" type="button" data-v="${k}" aria-pressed="${view===k}">${l}${k==="notifs"&&unread?`<span class="badge">${unread}</span>`:""}${k==="orders"&&oc?`<span class="badge" aria-label="${oc} הזמנות מוצגות">${oc}</span>`:""}${k==="kitchen"?(()=>{const kc=[...orders.values()].filter(o=>!isCancelled(o)&&stageOf(o)!=="pending"&&o.date===todayS()&&!trk(o.id).prepStartAt&&!trk(o.id).readyAt&&!trk(o.id).downAt&&!trk(o.id).loadStartAt&&!trk(o.id).leftAt).length;return kc?`<span class="badge" aria-label="${kc} ממתינות להכנה">${kc}</span>`:""})():""}${k==="prep"?(()=>{const c=prepBadge();return c?`<span class="badge" aria-label="${c} דורשות טיפול">${c}</span>`:""})():""}${k==="pickup"&&pk?`<span class="badge" aria-label="${pk} ממתינות לאיסוף">${pk}</span>`:""}${k==="issues"?(()=>{const ic=openIssues().length;return ic?`<span class="badge" aria-label="${ic} הזמנות פתוחות">${ic}</span>`:""})():""}${k==="bakery"?(()=>{const bc=[...orders.values()].filter(o=>!isCancelled(o)&&o.date===bakeDate&&(o.type==="מרק עוף"||o.type==="מרק בשר")).length;return bc?`<span class="badge" aria-label="${bc} הזמנות למאפיה">${bc}</span>`:""})():""}</button>`).join("");
   ({orders:renderOrders,archive:renderArchive,users:renderUsers,vehicles:renderVehicles,prices:renderPrices,routes:renderRoutes,bakery:renderBakery,kitchen:renderKitchen,prep:renderPrep,pickup:renderPickup,notifs:renderNotifs,issues:renderIssues}[view==="issues"&&!isStaff()?"orders":view]||renderOrders)();
 }
 document.addEventListener("click",e=>{if(e.target.closest("[data-sw]")){(async()=>{const n=db&&db.pending?db.pending():0;if(n&&!await confirmDlg("יש "+n+" פעולות שעוד לא נשלחו לשרת כי אין קליטה. התנתקות תמחק אותן. להתנתק בכל זאת?",{ok:"התנתקות",cancel:"ביטול",danger:true}))return;try{await sb.auth.signOut()}catch(x){}try{if(db)await db.clearLocal()}catch(x){}try{localStorage.removeItem("tmn_uid")}catch(x){}location.reload()})();return}const t=e.target.closest("[data-v]");if(t){view=t.dataset.v;ls("view",view);render()}});
@@ -1734,15 +1736,79 @@ setInterval(checkPrep,30000);setTimeout(checkPrep,4000);
 
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-rstg]");if(!b||!isAdmin())return;e.stopPropagation();const o=orders.get(b.dataset.rstg);if(!o)return;if(await confirmDlg("שלבי ההזמנה יאופסו: הכנה, מוכן, ירד למשלוח, העמסה, יציאה והגעה. תשלומים ואיסוף ציוד לא ישתנו. האם לאשר?",{ok:"אפס שלבים",cancel:"ביטול",danger:true}))await updTrack(o.id,()=>({prepStartAt:null,readyAt:null,downAt:null,loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,leftAt:null,leftDriverId:null,arrivedAt:null}))});
 /* ============ kitchen ============ */
-let kitchDate=todayS();
+/* שלב 6: מסכי מטבח. "היום" לפי שעת ירידה עם רשימות ההכנה, ו"הזמנות עתידיות" לפי יום ולפי שבוע.
+   הזמנה שממתינה לאישור לא מופיעה ב"היום" ובסיכום, רק בהזמנות העתידיות, מסומנת כלא מאושרת (לפי האפיון).
+   הזמנה שבוטלה מופיעה ב"היום" בקבוצה נפרדת "בוטלו", כדי שהמטבח יראה שהיא ירדה. */
+let kitchDate=todayS(),kitchSub=ls("ksub")==="future"?"future":"today",kitchFut=ls("kfut")==="week"?"week":"day";
+const kPending=o=>stageOf(o)==="pending";
+function kSort(a,b){const x=downTimes(a),y=downTimes(b);return ((x?x.target:9999)-(y?y.target:9999))||defSort(a,b)}
+const kSubNav=()=>chipsHtml([["today","היום"],["future","הזמנות עתידיות"]],kitchSub,"data-ks");
+function kPendNote(day){const p=day.filter(o=>!isCancelled(o)&&kPending(o));if(!p.length)return "";const q=p.reduce((a,o)=>a+(+o.qty||0),0);
+  return `<div class="notice" style="font-weight:500">${p.length===1?"הזמנה אחת ממתינה":p.length+" הזמנות ממתינות"} לאישור המשרד בתאריך הזה (${q} מנות). ${p.length===1?"היא תופיע":"הן יופיעו"} כאן אחרי האישור. בינתיים: "הזמנות עתידיות".</div>`}
+function kCancelCard(o){
+  return `<div class="cube cancel" data-open="${esc(o.id)}"><div class="c1"><span>#${esc(o.num)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
+  <div><span class="kcan">בוטלה${o.cancelledAt?" ב־"+esc(fmtDate(iso(new Date(o.cancelledAt))).slice(0,5))+" "+esc(hhmm(o.cancelledAt)):""}</span></div>
+  <div class="c-big">${esc(o.type)} · ${esc(o.qty)} מנות</div><div class="c-sub">${esc(o.first)} ${esc(o.last)} · ${esc(o.delivery==="איסוף עצמי"?"איסוף עצמי":o.city||"")}</div></div>`;
+}
+/* סיכום מנות לתפריט אירועים: כל מנה שנבחרה, לכמה סועדים (או הכמות שנרשמה למנה) */
+function kDishRows(list){
+  const items=new Map();let drinks=0;
+  for(const o of list){const m=o.menu;if(!m)continue;const q=+o.qty||0,qs=m.qtys||{};if(m.drinks)drinks+=q;
+    for(const [k,g] of Object.entries(MENU))for(const it of (m[k]||[])){const own=qs[it]!=null&&qs[it]!=="";const unit=own?(SURCH[it]?SURCH[it].ql:"מנות"):"סועדים";const key=k+"|"+it+"|"+unit;
+      const r=items.get(key)||{k,it,unit,g:g.label,q:0,n:0};r.q+=own?(+qs[it]||0):q;r.n++;items.set(key,r)}}
+  if(!items.size&&!drinks)return "";
+  const order=Object.keys(MENU),rows=[...items.values()].sort((a,b)=>order.indexOf(a.k)-order.indexOf(b.k)||b.q-a.q);
+  let cur="",h="";
+  for(const r of rows){if(r.k!==cur){cur=r.k;h+=`<tr><td colspan="2"><b>${esc(r.g)}</b></td></tr>`}h+=`<tr><td style="width:60%">${esc(r.it)}</td><td><b>${r.q}</b> ${esc(r.unit)}${r.n>1?` <small>(${r.n} הזמנות)</small>`:""}</td></tr>`}
+  if(drinks)h+=`<tr><td style="width:60%">שתייה</td><td><b>${drinks}</b> סועדים</td></tr>`;
+  return `<h3>תפריט אירועים: מה להכין</h3><table class="ptb">${h}</table>`;
+}
+/* הזמנות עתידיות מהיום והלאה: לפי יום (14 ימים) או לפי שבוע (6 שבועות, ראשון עד שבת). כולל ממתינות לאישור, מסומנות */
+function renderKitchenFuture(){
+  const t0=todayS();
+  const byDate=new Map();for(const o of orders.values()){if(isCancelled(o)||!o.date||o.date<t0)continue;if(!byDate.has(o.date))byDate.set(o.date,[]);byDate.get(o.date).push(o)}
+  const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return iso(d)};
+  const dm=s=>fmtDate(s).slice(0,5);
+  const typeLine=list=>{const T=new Map();list.forEach(o=>T.set(o.type,(T.get(o.type)||0)+(+o.qty||0)));return [...T].map(([k,q])=>`${esc(k)} <b>${q}</b>`).join(" · ")};
+  const cnt=n=>n===1?"הזמנה אחת":n+" הזמנות";
+  const pendTag=n=>n?` <span class="kpend">${n===1?"לא מאושרת":n+" לא מאושרות"}</span>`:"";
+  let h=kSubNav()+chipsHtml([["day","לפי יום"],["week","לפי שבוע"]],kitchFut,"data-kf");
+  if(kitchFut==="week"){
+    const sun=addDays(t0,-parseD(t0).getDay());
+    for(let w=0;w<6;w++){const ws=addDays(sun,w*7),we=addDays(ws,6);
+      const days=[];for(let i=0;i<7;i++){const d=addDays(ws,i);if(d<t0)continue;const l=byDate.get(d)||[];if(l.length)days.push([d,l])}
+      const wl=days.flatMap(x=>x[1]);
+      h+=`<div class="sec"><h3 style="font-size:18px;color:var(--ink)">${w===0?"השבוע":w===1?"שבוע הבא":"שבוע"} · ${dm(ws)} עד ${dm(we)}</h3>`;
+      if(!wl.length){h+=`<div class="empty" style="padding:8px">אין הזמנות</div></div>`;continue}
+      h+=`<div class="c-sub" style="color:var(--ink)">${cnt(wl.length)} · ${typeLine(wl)}${pendTag(wl.filter(kPending).length)}</div>
+      <div class="tw"><table class="tbl"><thead><tr><th>יום</th><th>הזמנות</th><th>מנות לפי סוג</th></tr></thead><tbody>${days.map(([d,l])=>`<tr><td><button class="btn sm" type="button" data-kday="${esc(d)}">${esc(dayName(d))} ${dm(d)}</button></td><td>${l.length}${pendTag(l.filter(kPending).length)}</td><td>${typeLine(l)}</td></tr>`).join("")}</tbody></table></div></div>`}
+  }else{
+    let any=false;
+    for(let i=0;i<14;i++){const d=addDays(t0,i),l=(byDate.get(d)||[]).sort(kSort);if(!l.length)continue;any=true;
+      h+=`<div class="sec" id="kday_${esc(d)}"><h3 style="font-size:18px;color:var(--ink)">${i===0?"היום":i===1?"מחר":esc(dayName(d))} · ${fmtDate(d)}</h3>
+      <div class="c-sub" style="color:var(--ink)">${cnt(l.length)} · ${typeLine(l)}${pendTag(l.filter(kPending).length)}</div>
+      <div class="tw"><table class="tbl"><thead><tr><th>שעות</th><th>הזמנה</th><th>לקוח</th></tr></thead><tbody>${l.map(o=>`<tr data-open="${esc(o.id)}" style="cursor:pointer"><td><span style="direction:ltr;display:inline-block">${esc(o.window)}</span></td><td>#${esc(o.num)} · ${esc(o.type)} · <b>${esc(o.qty)}</b> מנות${o.eventType?" · "+esc(o.eventType):""}${kPending(o)?pendTag(1):""}${whiteRice(o)?' <mark class="rice">אורז לבן</mark>':""}</td><td>${esc(o.first)} ${esc(o.last)}<br><small>${esc(o.delivery==="איסוף עצמי"?"איסוף עצמי":(o.city||""))}</small></td></tr>`).join("")}</tbody></table></div></div>`}
+    if(!any)h+=`<div class="empty">אין הזמנות ב־14 הימים הקרובים</div>`;
+    else h+=`<div class="c-sub" style="margin-top:10px">מוצגים 14 הימים הקרובים. לשבועות הבאים: "לפי שבוע".</div>`;
+  }
+  $("app").innerHTML=h;
+  if(kJump){const el=document.getElementById("kday_"+kJump);kJump=null;if(el)el.scrollIntoView({block:"start"})}
+}
+let kJump=null;
+document.addEventListener("click",e=>{
+  let b=e.target.closest("[data-ks]");if(b){kitchSub=b.dataset.ks;ls("ksub",kitchSub);render();return}
+  b=e.target.closest("[data-kf]");if(b){kitchFut=b.dataset.kf;ls("kfut",kitchFut);render();return}
+  b=e.target.closest("[data-kday]");if(b){e.stopPropagation();const d=b.dataset.kday;if(d<=iso(new Date(Date.now()+13*864e5))){kitchFut="day";ls("kfut","day");kJump=d}else{kitchSub="today";ls("ksub","today");kitchDate=d}render();return}
+});
 function renderKitchen(){
-  const all=[...orders.values()].filter(o=>!isCancelled(o)&&o.date===kitchDate).sort((a,b)=>{const x=downTimes(a),y=downTimes(b);return ((x?x.target:9999)-(y?y.target:9999))||defSort(a,b)});
+  if(kitchSub==="future")return renderKitchenFuture();
+  const day=[...orders.values()].filter(o=>o.date===kitchDate);
+  const all=day.filter(o=>!isCancelled(o)&&!kPending(o)).sort((a,b)=>{const x=downTimes(a),y=downTimes(b);return ((x?x.target:9999)-(y?y.target:9999))||defSort(a,b)});
   const st=o=>{const t=trk(o.id);return (t.downAt||t.loadStartAt||t.loadAt||t.leftAt)?3:t.readyAt?2:t.prepStartAt?1:0};
   const cols=[[0,"ממתינות לתחילת הכנה"],[1,"בהכנה"],[2,"מוכן"],[3,"ירד למסדרון"]];
   const card=o=>{const t=trk(o.id),s=st(o),drv=users.get(o.assigneeId),d=downTimes(o),lv=lateLvl(o),ch=changedKeys(o),its=prepItems(o).filter(i=>i.st==="kitchen"),fl=foodLines(o).slice(1).filter(l=>!l.startsWith("אריזה"));
     return `<div class="cube pcard lt-${lv||"n"}" data-open="${esc(o.id)}"><div class="c1"><span>#${esc(o.num)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
     <div class="c-big">${esc(o.type)} · ${esc(o.qty)} מנות</div>
-    ${stageOf(o)==="pending"?`<span class="flag">ממתינה לאישור המשרד</span>`:""}
     ${d?`<div class="c-sub"><b>לרדת למסדרון עד ${hm(d.target)}</b> · אחרון ${hm(d.last)}${lv&&lv!=="g"?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
     ${whiteRice(o)?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}
     ${o.packaging?`<div style="display:flex;align-items:center;gap:6px;font-weight:800;color:${packCol(o.packaging)}">${packIcon(o.packaging,22)}${esc(o.packaging)}</div>`:""}
@@ -1752,9 +1818,10 @@ function renderKitchen(){
     <div class="c-sub">${esc(o.first)} ${esc(o.last)} · ${esc(o.delivery==="איסוף עצמי"?"איסוף עצמי":o.city)}</div>
     ${drv?`<div class="c-drv" style="background:${esc(drv.color||"#8A7767")}">${esc(fullName(drv))}</div>`:""}
          ${[["data-prep","התחלת הכנה",t.prepStartAt],["data-ready","מוכן",t.readyAt],["data-down","ירד למסדרון",t.downAt||t.loadStartAt||t.leftAt]].map(([a,l,v],i)=>`<button class="btn ${v?"":(s===i?"pri":"")}" type="button" ${a}="${esc(o.id)}" ${v?"disabled":""}>${v?"✓ ":""}${l}${v&&typeof v==="number"?" "+hhmm(v):""}</button>`).join("")}<button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button>${isAdmin()&&(t.prepStartAt||t.readyAt||t.downAt||t.loadStartAt||t.leftAt)?`<button class="btn bad sm" type="button" data-rstg="${esc(o.id)}">איפוס שלבים</button>`:""}</div>`};
-  let h=`<div class="bar" style="justify-content:center"><div class="field rdf"><label for="kd">תאריך</label>${dateField("kd",kitchDate)}</div></div>
+  let h=kSubNav()+`<div class="bar" style="justify-content:center"><div class="field rdf"><label for="kd">תאריך</label>${dateField("kd",kitchDate)}</div></div>${kPendNote(day)}
   <details class="sec ksum"><summary>סיכום כמויות ליום ולפי שעת ירידה</summary>${kitchenSummary(prepOrders(kitchDate),kitchDate)}<div class="row noprint" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-ksum>🖨 הדפסת הסיכום</button><button class="btn sm" type="button" data-kcarts="${esc(kitchDate)}">🖨 כל דפי העגלה</button></div></details>`;
   for(const [s,l] of cols){const l2=all.filter(o=>st(o)===s);h+=`<div class="sec"><h3 style="font-size:18px;color:var(--ink)"><span style="display:inline-flex;align-items:center;gap:8px">${l}<span class="badge" style="position:static;background:var(--accent);color:#fff;min-width:28px;height:28px;font-size:15px" aria-label="${l2.length} הזמנות">${l2.length}</span></span></h3>${l2.length?`<div class="grid">${l2.map(card).join("")}</div>`:`<div class="empty" style="padding:12px">אין הזמנות</div>`}</div>`}
+  {const canc=day.filter(o=>isCancelled(o)&&!kPending(o)).sort(kSort);if(canc.length)h+=`<div class="sec"><h3 style="font-size:18px;color:var(--bad)">בוטלו (${canc.length})</h3><div class="grid">${canc.map(kCancelCard).join("")}</div></div>`}
   $("app").innerHTML=h;
   $("kd").onchange=e=>{kitchDate=e.target.value||todayS();render()};
 }
@@ -1940,6 +2007,7 @@ function kitchenSummary(list,date){
     const d=downTimes(o),h=d?hm(Math.floor(d.target/60)*60):"ללא שעה";if(!byHour.has(h))byHour.set(h,[]);byHour.get(h).push(o)}
   return `<section class="cart"><div class="ch"><b>סיכום מטבח</b><span>${esc(dayName(date))} ${fmtDate(date)}</span><span>${list.length} הזמנות</span></div>
    <h3>מנות</h3><table class="ptb">${Object.entries(byType).map(([k,n])=>`<tr><td>${esc(k)}</td><td><b>${n}</b></td></tr>`).join("")||"<tr><td>אין</td></tr>"}</table>
+   ${kDishRows(list)}
    <h3>ציוד שיורד מהמטבח</h3><table class="ptb">${Object.entries(eqT).map(([k,e])=>`<tr><td>${esc(k)}</td><td><b>${e.n||""}</b>${e.man?` <small>+ ${e.man} הזמנות שימולאו במשרד</small>`:""}</td></tr>`).join("")||"<tr><td>אין</td></tr>"}</table>
    <h3>לפי שעת ירידה למסדרון</h3>${[...byHour].map(([h,l])=>`<div class="ph"><b style="direction:ltr;display:inline-block">${esc(h)}</b> · ${l.map(o=>"#"+esc(o.num)+" "+esc(o.type)+" "+(+o.qty||0)).join(" · ")}</div>`).join("")}</section>`;
 }
