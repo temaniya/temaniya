@@ -230,7 +230,7 @@ const MENU={
 };
 const SURCH={"בקלה מטוגן":{price:22,unit:"למנה",ql:"מנות",step:1},"פילה מושט מטוגן":{price:22,unit:"למנה",ql:"מנות",step:1},"פילה מושט ברוטב מרוקאי":{price:22,unit:"למנה",ql:"מנות",step:1},"סלמון בחרדל":{price:24,unit:"למנה",ql:"מנות",step:1},"סלמון בפסטו":{price:24,unit:"למנה",ql:"מנות",step:1},"סלמון עשבי תיבול":{price:24,unit:"למנה",ql:"מנות",step:1},"סלמון ברוטב מרוקאי":{price:24,unit:"למנה",ql:"מנות",step:1},"דג נסיכה ברוטב מרוקאי":{price:22,unit:"למנה",ql:"מנות",step:1},"אסאדו":{price:5,unit:"למנה",ql:"מנות",step:1},"סטייק אנטריקוט":{price:20,unit:"למנה",ql:"מנות",step:1},"כבד קצוץ":{price:80,unit:"לק\"ג",ql:"ק\"ג",step:0.5}};
 MENU.desserts.items.filter(x=>x.startsWith("פטיפור")).forEach(n=>{SURCH[n]={price:6,unit:"ליחידה",ql:"יחידות",step:1,noPre:true}});
-const WARE_SURCH={"חד\"פ מהודר":3};const DRINK_PRICE=15;
+const WARE_SURCH={"חד\"פ מהודר":3};const DRINK_PRICE=15;const WAITER_PRICE=500; /* מלצר לאירוע: 500 ₪ לכל מלצר (יחיאל, 17/12) */
 /* שתייה לפי סוג וכמות (16/12). שתייה קלה נשארת 15 ₪ למנה כמו קודם (drinks=true), שתייה חריפה בלי מחיר אוטומטי */
 const SOFT_DRINKS=["מים נביעות","קולה","זירו","ספרייט","ספרייט דיאט","פיוז טי","תפוזים","אשכוליות"],HARD_DRINKS=["בירה שחורה","בירה קרלסברג","בירה טובורג"];
 const drinkQ=m=>(m&&m.drinkQ)||{},drinkTxt=m=>Object.entries(drinkQ(m)).map(([n,q])=>n+" "+q).join(", ");
@@ -266,6 +266,7 @@ function breakdown(o){
   for(const [n,q] of Object.entries(m.qtys||{}))if(SURCH[n])L.push([n+" "+q+" "+SURCH[n].ql+" × "+money(surchP(n,pv)),surchP(n,pv)*q]);
   if(WARE_SURCH[m.ware])L.push([m.ware+" "+(+o.qty||0)+" מנות × "+money(WARE_SURCH[m.ware]),WARE_SURCH[m.ware]*(+o.qty||0)]);
   if(m.drinks)L.push(["שתייה "+(+o.qty||0)+" מנות × "+money(DRINK_PRICE),DRINK_PRICE*(+o.qty||0)]);
+  {const nw=wtrsOf(o).length;if(nw)L.push(["מלצרים "+nw+" × "+money(WAITER_PRICE),WAITER_PRICE*nw])}
   pastryLines(o).forEach(l=>L.push([pn(l.it)+" "+l.q+" יח׳"+(l.it.dk?" (מבצע "+l.it.dk+" ב-"+money(l.it.dp)+")":" × "+money(l.it.p)),l.cost]));
   if(t.manual!=null)L.push(["התאמה ידנית למחיר כולל",t.manual-t.auto]);
   if(t.stairs)L.push(["מדרגות ללא מעלית, "+Math.abs(parseInt(o.floor,10))+" קומות × "+money(STAIR_FEE),t.stairs]);
@@ -374,7 +375,7 @@ document.addEventListener("click",e=>{
 /* ============ state ============ */
 let db=null,assets=null,uapi=null,claudeId=null,isOwner=false,sb=null,needLogin=false,authUid=null;
 let me=null;           // {id,first,last,type,color,...}
-let users=new Map(),vehicles=new Map(),orders=new Map(),tracks=new Map(),routes=new Map(),notifs=[];
+let users=new Map(),vehicles=new Map(),waitersDb=new Map(),orders=new Map(),tracks=new Map(),routes=new Map(),notifs=[];
 let cfg={userTypes:[],qrUrl:""},cities=DEF_CITIES;
 let view=location.hash==="#notifs"?"notifs":ls("view")||"orders",ofilter="today",afilter=ls("af")||"closed",ufilter=new Set(["active"]);
 let loaded={},dbError=null,bindChecked=false,loginMsg="",bootAt=Date.now(),routeDate=todayS();
@@ -429,6 +430,7 @@ function totals(o){
   if(WARE_SURCH[mm.ware])extras+=WARE_SURCH[mm.ware]*(+o.qty||0);
   if(mm.drinks)extras+=DRINK_PRICE*(+o.qty||0);
   extras+=pastryTotal(o);
+  extras+=WAITER_PRICE*wtrsOf(o).length;
   const stairs=stairsFee(o);
   const auto=food+extras+stairs+(fee||0),manual=(o.totalManual!=null&&o.totalManual!==""&&!isNaN(+o.totalManual))?+o.totalManual:null;
   return {up,food,fee,extras,stairs,auto,manual,feeMissing:fee==null,total:manual!=null?manual:auto};
@@ -623,7 +625,7 @@ function navItems(){
   if(k==="driver")n.push(["pickup","איסוף ציוד"],["routes","המסלול שלי"]);
   if(k==="admin"||k==="office")n.push(["routes","קווי חלוקה"]);
   if(k==="admin")n.push(["users","משתמשים"]);
-  if(k==="admin"||k==="office")n.push(["vehicles","רכבים"],["prices","מחירון משלוחים"]);
+  if(k==="admin"||k==="office")n.push(["vehicles","רכבים"],["waiters","מלצרים"],["prices","מחירון משלוחים"]);
   if(k==="admin"||k==="office"||k==="kitchen")n.push(["kitchen","מטבח"],["bakery","מאפיה"]);
   if(k==="admin"||k==="office")n.push(["issues","חובות וציוד פתוח"]);
   n.push(["notifs","התראות"]);
@@ -650,7 +652,7 @@ function render(){
   const unread=unreadCount();
   const oc=visibleOrders().filter(o=>matchFilter(o,ofilter)).length;const pk=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&trk(o.id).leftAt&&!trk(o.id).returnedAt).length;
   nav.innerHTML=items.map(([k,l])=>`<button class="tab" type="button" data-v="${k}" aria-pressed="${view===k}">${l}${k==="notifs"&&unread?`<span class="badge">${unread}</span>`:""}${k==="orders"&&oc?`<span class="badge" aria-label="${oc} הזמנות מוצגות">${oc}</span>`:""}${k==="kitchen"?(()=>{const kc=[...orders.values()].filter(o=>!isCancelled(o)&&stageOf(o)!=="pending"&&o.date===todayS()&&!trk(o.id).prepStartAt&&!trk(o.id).readyAt&&!trk(o.id).downAt&&!trk(o.id).loadStartAt&&!trk(o.id).leftAt).length;return kc?`<span class="badge" aria-label="${kc} ממתינות להכנה">${kc}</span>`:""})():""}${k==="prep"?(()=>{const c=prepBadge();return c?`<span class="badge" aria-label="${c} דורשות טיפול">${c}</span>`:""})():""}${k==="pickup"&&pk?`<span class="badge" aria-label="${pk} ממתינות לאיסוף">${pk}</span>`:""}${k==="issues"?(()=>{const ic=openIssues().length;return ic?`<span class="badge" aria-label="${ic} הזמנות פתוחות">${ic}</span>`:""})():""}${k==="bakery"?(()=>{const bc=[...orders.values()].filter(o=>!isCancelled(o)&&o.date===bakeDate&&(o.type==="מרק עוף"||o.type==="מרק בשר")).length;return bc?`<span class="badge" aria-label="${bc} הזמנות למאפיה">${bc}</span>`:""})():""}</button>`).join("");
-  ({orders:renderOrders,archive:renderArchive,users:renderUsers,vehicles:renderVehicles,prices:renderPrices,routes:renderRoutes,bakery:renderBakery,kitchen:renderKitchen,prep:renderPrep,pickup:renderPickup,notifs:renderNotifs,issues:renderIssues}[view==="issues"&&!isStaff()?"orders":view]||renderOrders)();
+  ({orders:renderOrders,archive:renderArchive,users:renderUsers,vehicles:renderVehicles,waiters:renderWaiters,prices:renderPrices,routes:renderRoutes,bakery:renderBakery,kitchen:renderKitchen,prep:renderPrep,pickup:renderPickup,notifs:renderNotifs,issues:renderIssues}[view==="issues"&&!isStaff()?"orders":view]||renderOrders)();
 }
 document.addEventListener("click",e=>{if(e.target.closest("[data-sw]")){(async()=>{const n=db&&db.pending?db.pending():0;if(n&&!await confirmDlg("יש "+n+" פעולות שעוד לא נשלחו לשרת כי אין קליטה. התנתקות תמחק אותן. להתנתק בכל זאת?",{ok:"התנתקות",cancel:"ביטול",danger:true}))return;await pushDetach();try{await sb.auth.signOut()}catch(x){}try{if(db)await db.clearLocal()}catch(x){}try{localStorage.removeItem("tmn_uid")}catch(x){}location.reload()})();return}const t=e.target.closest("[data-v]");if(t){view=t.dataset.v;ls("view",view);render()}});
 
@@ -1059,7 +1061,7 @@ function openOrderForm(id){
     <div class="field"><label for="f_invName">שם לחשבונית</label><input id="f_invName" value="${esc(o.invName)}" placeholder="ריק = שם הלקוח"></div>
     <div class="field"><label for="f_invDetails">מה לפרט בחשבונית</label><input id="f_invDetails" value="${esc(o.invDetails)}"></div>
     <div class="full" id="calc" style="background:var(--accent-soft);border-radius:10px;padding:8px 12px"></div>
-    <div class="field full" id="wtrF"><label>מלצרים לאירוע</label>${wEdHtml()}</div>
+    <div class="field full" id="wtrF"><label>מלצרים לאירוע (₪${WAITER_PRICE} למלצר)</label>${wEdHtml()}</div>
     <div class="field full"><label for="f_notes">הערות להזמנה</label><textarea id="f_notes" rows="2">${esc(o.notes)}</textarea></div>
     <div class="field full"><label>צילום הזמנה</label><input type="file" id="f_photo" accept="image/*"><div id="pv">${o.photoUrl?`<img ${msrc(o.photoUrl)} style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`:""}</div></div>
    </div><div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-cancel>ביטול</button></div></form>`,m=>{
@@ -1124,7 +1126,7 @@ function openOrderForm(id){
         const n10=Math.ceil(need/10)*10;$("brNeed").textContent=q?(soup?`1.5 למנה: ${need} יחידות${n10!==need?", מעוגל לעשרות "+n10:""} (בלי לחמניות)`:`1 למנה: ${need} יחידות`):"";
         el.textContent=bs?`סה״כ ${bs} מתוך ${soup?n10:need}`:"";el.style.color=bs&&bad?"var(--bad)":""}
       const city=cityRowV($("f_city").value,formPv);$("feeF").hidden=!!city||isPick();
-      const d={pv:formPv,totalManual:$("f_tm").value,delivery:isPick()?"איסוף עצמי":"משלוח",pastry:readPastry(),menu:$("f_type").value==="מנות בשריות"?readMenu():null,type:$("f_type").value,qty:$("f_qty").value,price:$("f_price").value,city:$("f_city").value,building:$("f_building").value,floor:$("f_floor").value,elevator:$("f_elevator").value,stairs:$("f_stairs").value,feeManual:$("f_fee").value};
+      const d={pv:formPv,totalManual:$("f_tm").value,delivery:isPick()?"איסוף עצמי":"משלוח",pastry:readPastry(),menu:$("f_type").value==="מנות בשריות"?readMenu():null,type:$("f_type").value,qty:$("f_qty").value,price:$("f_price").value,city:$("f_city").value,building:$("f_building").value,floor:$("f_floor").value,elevator:$("f_elevator").value,stairs:$("f_stairs").value,feeManual:$("f_fee").value,waiters:wEdRead($("wtrF"))};
       const t=totals(d);
       $("calc").innerHTML=breakdownHtml(d)+(formPv>=PV&&SOUPS.includes(d.type)&&+d.qty>0&&+d.qty<20?`<div style="color:var(--bad);font-weight:700;margin-top:4px">בתפריט המרקים ההזמנה המינימלית היא 20 מנות</div>`:"");const _old=`מנות ${t.up!=null?money(t.food)+" ("+money(t.up)+" למנה)":money(t.food)} ${t.extras?" · תוספות "+money(t.extras):""} · משלוח ${t.fee==null?"דורש תמחור ידני":money(t.fee)}<br><b>סה"כ ${money(t.total)}</b>`;
     };
@@ -1134,7 +1136,7 @@ function openOrderForm(id){
     m.querySelectorAll("[data-cat]").forEach(tg=>{tg.onclick=()=>{const bx=$("mi_"+tg.dataset.cat);bx.hidden=!bx.hidden;tg.setAttribute("aria-expanded",String(!bx.hidden))}});
     {const hb=$("hardBtn");if(hb)hb.onclick=()=>{const bx=$("mi_hard");bx.hidden=!bx.hidden;hb.setAttribute("aria-expanded",String(!bx.hidden))}}
     $("f_photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=await upload(f);if(u){photo=u;$("pv").innerHTML=`<img ${msrc(u)} style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`}};
-    wEdInit($("wtrF"),wtrsOf(o),()=>{dirty=true});
+    wEdInit($("wtrF"),wtrsOf(o),()=>{dirty=true;sync()});
     guardClose(m,()=>dirty);
     $("of").onsubmit=async ev=>{
       ev.preventDefault();
@@ -1170,7 +1172,7 @@ function openOrderForm(id){
         if(id){const prev=Object.assign({},orders.get(id)||{});
           /* שינוי אחרי שהמטבח או המאפייה התחילו: מסמנים אילו שורות ברשימת ההכנה השתנו ומודיעים לתחנות */
           {const t0=trk(id);if(t0.prepStartAt||(routes.get("bake_o_"+id)||{}).readyAt){const ks=sigDiff(prepSig(prev),prepSig(Object.assign({},prev,rec)));if(ks.length)rec.prepChg={at:Date.now(),by:me.id,keys:ks}}}
-          await db.doc("orders/"+id).update(rec);
+          await db.doc("orders/"+id).update(rec);wSync(rec.waiters||[]);
           const upd=orders.get(id)||prev;
           const nz=v=>v==null||v===""||(Array.isArray(v)&&!v.length)||(typeof v==="object"&&!Array.isArray(v)&&!Object.keys(v).length)?"":typeof v==="object"?JSON.stringify(v):String(v);
           const ch=Object.keys(rec).filter(k=>k!=="prepChg"&&k in prev&&nz(prev[k])!==nz(rec[k])).map(k=>FIELD_LBL[k]||k);
@@ -1178,7 +1180,7 @@ function openOrderForm(id){
           if(ch.length)notifyAll(`עודכנה ${ordLbl(upd)} (${rec.first} ${rec.last}) על ידי ${fullName(me)}. שינוי ב: ${ch.join(", ")}`,upd,pushTo([],[upd.assigneeId]));
         }else{
           const num=Math.max(0,...[...orders.values()].map(x=>+x.num||0))+1;
-          await db.collection("orders").doc().set(Object.assign(rec,{pv:PV,num,status:"active",stage:"kitchen",closeConfirm:true,assigneeId:"",vehicleId:"",createdAt:Date.now()}));
+          await db.collection("orders").doc().set(Object.assign(rec,{pv:PV,num,status:"active",stage:"kitchen",closeConfirm:true,assigneeId:"",vehicleId:"",createdAt:Date.now()}));wSync(rec.waiters||[]);
         }
         closeModal();toast("ההזמנה נשמרה");
       }catch(err){toast("השמירה נכשלה: "+((err&&err.message)||""),true)}
@@ -1625,19 +1627,34 @@ async function returnEquip(o){
   if(detailId===o.id)drawDetail();
   afterProgress(o);
 }
-/* מלצרים לאירוע: נשמרים בהזמנה עצמה (waiters: [{name, phone}]). הרשימה להשלמה נבנית מהמלצרים שהוזנו בהזמנות קודמות */
+/* מלצרים לאירוע. טבלת המלצרים (אוסף waiters: name, phone, active) מנוהלת במסך "מלצרים" על ידי משרד ואדמין.
+   בהזמנה נשמרים המלצרים שנבחרו (waiters: [{id, name, phone}]), כך שהם נשארים גם אם מלצר נמחק מהטבלה.
+   מלצר שהוקלד ידנית בהזמנה נוסף לטבלה בשמירה */
 const wtrsOf=o=>(Array.isArray(o&&o.waiters)?o.waiters:[]).filter(w=>w&&String(w.name||"").trim());
-function waiterPool(){const m=new Map();[...orders.values()].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(o=>wtrsOf(o).forEach(w=>m.set(String(w.name).trim(),String(w.phone||"").trim())));return m}
-function wEdHtml(){const pool=waiterPool();return `<datalist id="wPool">${[...pool.keys()].map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div data-wlist></div><button class="btn sm" type="button" data-wadd style="margin-top:6px">+ הוספת מלצר</button>`}
+const wActive=()=>[...waitersDb.values()].filter(w=>w.active!==false&&String(w.name||"").trim()).sort((a,b)=>String(a.name).localeCompare(String(b.name),"he"));
+const wFind=w=>(w.id&&waitersDb.get(w.id))||[...waitersDb.values()].find(x=>String(x.name||"").trim()===String(w.name||"").trim());
+function wEdHtml(){return `<div data-wlist></div><button class="btn sm" type="button" data-wadd style="margin-top:6px">+ הוספת מלצר</button>`}
 function wEdInit(root,list,onCh){
-  const box=root.querySelector("[data-wlist]"),pool=waiterPool();
-  const row=w=>`<div class="row" data-wrow style="gap:6px;flex-wrap:nowrap;margin-bottom:6px"><input data-wn list="wPool" placeholder="שם המלצר" value="${esc(w.name||"")}" aria-label="שם המלצר" style="flex:1;min-width:0;min-height:42px"><input data-wp type="tel" inputmode="tel" placeholder="טלפון" value="${esc(w.phone||"")}" aria-label="טלפון המלצר" style="width:130px;min-height:42px;direction:ltr"><button class="ib" type="button" data-wdel aria-label="מחיקת המלצר">🗑️</button></div>`;
+  const box=root.querySelector("[data-wlist]"),act=wActive();
+  const row=w=>{const t=w.name?wFind(w):null,sel=t&&t.active!==false?t.id:(w.name?"__new":"");
+    return `<div data-wrow style="margin-bottom:8px"><div class="row" style="gap:6px;flex-wrap:nowrap"><select data-ws aria-label="בחירת מלצר" style="flex:1;min-width:0;min-height:42px"><option value=""${sel===""?" selected":""}>בחירת מלצר מהטבלה</option>${act.map(x=>`<option value="${esc(x.id)}"${sel===x.id?" selected":""}>${esc(x.name)}${x.phone?" · "+esc(x.phone):""}</option>`).join("")}<option value="__new"${sel==="__new"?" selected":""}>מלצר אחר (הקלדה)</option></select><button class="ib" type="button" data-wdel aria-label="מחיקת המלצר מההזמנה">🗑️</button></div>
+    <div class="row" data-wtyped style="gap:6px;flex-wrap:nowrap;margin-top:6px;${sel==="__new"?"":"display:none"}"><input data-wn placeholder="שם המלצר" value="${esc(w.name||"")}" aria-label="שם המלצר" style="flex:1;min-width:0;min-height:42px"><input data-wp type="tel" inputmode="tel" placeholder="טלפון" value="${esc(w.phone||"")}" aria-label="טלפון המלצר" style="width:130px;min-height:42px;direction:ltr"></div></div>`};
   box.innerHTML=list.map(row).join("");
-  root.querySelector("[data-wadd]").onclick=()=>{box.insertAdjacentHTML("beforeend",row({}));const ins=box.querySelectorAll("[data-wn]");ins[ins.length-1].focus();onCh&&onCh()};
+  root.querySelector("[data-wadd]").onclick=()=>{box.insertAdjacentHTML("beforeend",row({}));const ss=box.querySelectorAll("[data-ws]");ss[ss.length-1].focus();onCh&&onCh()};
   box.addEventListener("click",e=>{const b=e.target.closest("[data-wdel]");if(b){b.closest("[data-wrow]").remove();onCh&&onCh()}});
-  box.addEventListener("input",e=>{onCh&&onCh();const n=e.target.closest("[data-wn]");if(n){const ph=pool.get(n.value.trim()),p=n.closest("[data-wrow]").querySelector("[data-wp]");if(ph&&!p.value.trim())p.value=ph}});
+  box.addEventListener("change",e=>{const sl=e.target.closest("[data-ws]");if(sl){const r=sl.closest("[data-wrow]"),ty=r.querySelector("[data-wtyped]");ty.style.display=sl.value==="__new"?"":"none";if(sl.value==="__new")r.querySelector("[data-wn]").focus()}onCh&&onCh()});
+  box.addEventListener("input",()=>onCh&&onCh());
 }
-const wEdRead=root=>[...root.querySelectorAll("[data-wrow]")].map(r=>({name:r.querySelector("[data-wn]").value.trim(),phone:r.querySelector("[data-wp]").value.trim()})).filter(w=>w.name);
+const wEdRead=root=>[...root.querySelectorAll("[data-wrow]")].map(r=>{const v=r.querySelector("[data-ws]").value;
+  if(v&&v!=="__new"){const t=waitersDb.get(v);return t?{id:t.id,name:String(t.name||"").trim(),phone:String(t.phone||"").trim()}:null}
+  if(v==="__new"){const n=r.querySelector("[data-wn]").value.trim();return n?{name:n,phone:r.querySelector("[data-wp]").value.trim()}:null}
+  return null}).filter(Boolean);
+/* מלצר שהוקלד ידנית ואינו בטבלה נוסף לטבלה */
+async function wSync(ws){
+  if(!isStaff())return;
+  for(const w of ws){if(w.id||wFind(w))continue;
+    try{await db.collection("waiters").doc().set({name:w.name,phone:w.phone||"",active:true,createdAt:Date.now(),by:me.id})}catch(e){toast("המלצר "+w.name+" לא נוסף לטבלה: "+((e&&e.message)||""),true)}}
+}
 function wtrHtml(o){
   const ws=wtrsOf(o),ed=isStaff()&&!isCancelled(o);
   if(!ws.length&&!ed)return "";
@@ -1651,7 +1668,7 @@ function editWaiters(o){
   d.querySelector("[data-c]").onclick=()=>d.remove();
   d.querySelector("[data-ok]").onclick=async()=>{
     const ws=wEdRead(d);
-    try{await db.doc("orders/"+o.id).update({waiters:ws});d.remove();
+    try{await db.doc("orders/"+o.id).update({waiters:ws});d.remove();wSync(ws);
       notify(`${fullName(me)} עדכן את המלצרים בהזמנה מספר ${o.num}: ${ws.length?ws.map(w=>w.name).join(", "):"אין מלצרים"}`,{orderId:o.id});
       toast("נשמר");if(detailId===o.id)drawDetail()}catch(err){toast("השמירה נכשלה: "+((err&&err.message)||""),true)}
   };
@@ -1852,6 +1869,43 @@ function openVehForm(id){
       ev.preventDefault();
       const rec={company:$("v_company").value.trim(),model:$("v_model").value.trim(),color:$("v_color").value.trim(),number:$("v_number").value.trim(),photo};
       try{if(id)await db.doc("vehicles/"+id).update(rec);else await db.collection("vehicles").doc().set(Object.assign(rec,{active:true}));closeModal();toast("נשמר")}
+      catch(err){toast("השמירה נכשלה: "+((err&&err.message)||""),true)}
+    };
+  });
+}
+
+/* ============ waiters ============ */
+function renderWaiters(){
+  if(!isStaff()){$("app").innerHTML=`<div class="empty">אין הרשאה</div>`;return}
+  const l=[...waitersDb.values()].sort((a,b)=>(a.active===false)-(b.active===false)||String(a.name||"").localeCompare(String(b.name||""),"he"));
+  $("app").innerHTML=`<div class="bar"><button class="btn pri" id="addWtr" type="button">הוספת מלצר</button><span class="c-sub">₪${WAITER_PRICE} למלצר לאירוע</span></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>שם</th><th>טלפון</th><th></th></tr></thead><tbody>
+  ${l.map(w=>`<tr class="${w.active===false?"gone":""}"><td>${esc(w.name)}</td><td style="direction:ltr;text-align:right">${w.phone?`<a href="tel:${esc(String(w.phone).replace(/[^\d+]/g,""))}">${esc(w.phone)}</a>`:""}</td>
+  <td style="white-space:nowrap"><button class="ib" type="button" data-we="${esc(w.id)}" aria-label="עריכה">✏️</button> ${w.active===false?`<button class="btn sm" type="button" data-wr="${esc(w.id)}">שחזור</button> <button class="btn sm bad" type="button" data-wx="${esc(w.id)}">מחיקה לגמרי</button>`:`<button class="ib" type="button" data-wd="${esc(w.id)}" aria-label="מחיקה">🗑️</button>`}</td></tr>`).join("")||`<tr><td colspan="3" class="empty">אין מלצרים בטבלה</td></tr>`}</tbody></table></div>`;
+  $("addWtr").onclick=()=>openWtrForm(null);
+}
+document.addEventListener("click",async e=>{
+  let b;if(!isStaff())return;
+  const fl=err=>toast("נכשל: "+((err&&err.message)||""),true);
+  if(b=e.target.closest("[data-we]"))openWtrForm(b.dataset.we);
+  else if(b=e.target.closest("[data-wr]"))db.doc("waiters/"+b.dataset.wr).update({active:true}).catch(fl);
+  else if(b=e.target.closest("[data-wx]")){if(await confirmDlg("מחיקה סופית של המלצר מהטבלה. בהזמנות שכבר נשמרו השם נשאר. האם בטוח?",{ok:"מחק לגמרי",cancel:"ביטול",danger:true}))db.doc("waiters/"+b.dataset.wx).delete().catch(fl)}
+  else if(b=e.target.closest("[data-wd]")){if(await confirmDlg("להסיר את המלצר מהטבלה? אפשר לשחזר אחר כך.",{ok:"הסר",cancel:"ביטול",danger:true}))db.doc("waiters/"+b.dataset.wd).update({active:false}).catch(fl)}
+});
+function openWtrForm(id){
+  const w=id?waitersDb.get(id)||{}:{};let dirty=false;
+  openModal(`${xBtn}<h2>${id?"עריכת מלצר":"הוספת מלצר"}</h2><form id="wf"><div class="fg">
+   <div class="field"><label for="w_name">שם</label><input id="w_name" value="${esc(w.name)}" required></div>
+   <div class="field"><label for="w_phone">טלפון</label><input id="w_phone" type="tel" inputmode="tel" value="${esc(w.phone)}" style="direction:ltr"></div>
+  </div><div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-cancel>ביטול</button></div></form>`,m=>{
+    $("wf").addEventListener("input",()=>dirty=true);
+    guardClose(m,()=>dirty);
+    $("wf").onsubmit=async ev=>{
+      ev.preventDefault();
+      const rec={name:$("w_name").value.trim(),phone:$("w_phone").value.trim()};
+      if(!rec.name){toast("חסר שם",true);return}
+      if([...waitersDb.values()].some(x=>x.id!==id&&String(x.name||"").trim()===rec.name)){toast("כבר יש מלצר בשם הזה בטבלה",true);return}
+      try{if(id)await db.doc("waiters/"+id).update(rec);else await db.collection("waiters").doc().set(Object.assign(rec,{active:true,createdAt:Date.now(),by:me.id}));closeModal();toast("נשמר")}
       catch(err){toast("השמירה נכשלה: "+((err&&err.message)||""),true)}
     };
   });
@@ -3010,6 +3064,7 @@ async function startData(offlineUid){
     if(key==="track"&&detailId&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))drawDetail();render()},fail);
   col("users","users",s=>{users=new Map(s.docs.map(x=>[x.id,Object.assign({id:x.id},x.data())]));if(me&&users.has(me.id)){const nu=users.get(me.id);if(nu.active===false){blocked=true;me=null}else me=nu}});
   col("vehicles","vehicles",s=>{vehicles=new Map(s.docs.map(x=>[x.id,Object.assign({id:x.id},x.data())]))});
+  col("waiters","waiters",s=>{waitersDb=new Map(s.docs.map(x=>[x.id,Object.assign({id:x.id},x.data())]))});
   col("orders","orders",s=>{orders=new Map(s.docs.map(x=>{const d=x.data();return [x.id,Object.assign({id:x.id},d,{num:d.num==null?d.num:String(d.num).padStart(3,"0")})]}))});
   col("track","track",s=>{tracks=new Map(s.docs.map(x=>[x.id,x.data()]))});
   col("routes","routes",s=>{routes=new Map(s.docs.map(x=>[x.id,x.data()]))});
