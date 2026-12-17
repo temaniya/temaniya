@@ -230,7 +230,7 @@ const MENU={
 };
 const SURCH={"בקלה מטוגן":{price:22,unit:"למנה",ql:"מנות",step:1},"פילה מושט מטוגן":{price:22,unit:"למנה",ql:"מנות",step:1},"פילה מושט ברוטב מרוקאי":{price:22,unit:"למנה",ql:"מנות",step:1},"סלמון בחרדל":{price:24,unit:"למנה",ql:"מנות",step:1},"סלמון בפסטו":{price:24,unit:"למנה",ql:"מנות",step:1},"סלמון עשבי תיבול":{price:24,unit:"למנה",ql:"מנות",step:1},"סלמון ברוטב מרוקאי":{price:24,unit:"למנה",ql:"מנות",step:1},"דג נסיכה ברוטב מרוקאי":{price:22,unit:"למנה",ql:"מנות",step:1},"אסאדו":{price:5,unit:"למנה",ql:"מנות",step:1},"סטייק אנטריקוט":{price:20,unit:"למנה",ql:"מנות",step:1},"כבד קצוץ":{price:80,unit:"לק\"ג",ql:"ק\"ג",step:0.5}};
 MENU.desserts.items.filter(x=>x.startsWith("פטיפור")).forEach(n=>{SURCH[n]={price:6,unit:"ליחידה",ql:"יחידות",step:1,noPre:true}});
-const WARE_SURCH={"חד\"פ מהודר":3};const DRINK_PRICE=15;
+const WARE_SURCH={"חד\"פ מהודר":3};const DRINK_PRICE=15;const WAITER_PRICE=500; /* מלצר לאירוע: 500 ₪ לכל מלצר (יחיאל, 17/12) */
 /* שתייה לפי סוג וכמות (16/12). שתייה קלה נשארת 15 ₪ למנה כמו קודם (drinks=true), שתייה חריפה בלי מחיר אוטומטי */
 const SOFT_DRINKS=["מים נביעות","קולה","זירו","ספרייט","ספרייט דיאט","פיוז טי","תפוזים","אשכוליות"],HARD_DRINKS=["בירה שחורה","בירה קרלסברג","בירה טובורג"];
 const drinkQ=m=>(m&&m.drinkQ)||{},drinkTxt=m=>Object.entries(drinkQ(m)).map(([n,q])=>n+" "+q).join(", ");
@@ -266,6 +266,7 @@ function breakdown(o){
   for(const [n,q] of Object.entries(m.qtys||{}))if(SURCH[n])L.push([n+" "+q+" "+SURCH[n].ql+" × "+money(surchP(n,pv)),surchP(n,pv)*q]);
   if(WARE_SURCH[m.ware])L.push([m.ware+" "+(+o.qty||0)+" מנות × "+money(WARE_SURCH[m.ware]),WARE_SURCH[m.ware]*(+o.qty||0)]);
   if(m.drinks)L.push(["שתייה "+(+o.qty||0)+" מנות × "+money(DRINK_PRICE),DRINK_PRICE*(+o.qty||0)]);
+  {const nw=wtrsOf(o).length;if(nw)L.push(["מלצרים "+nw+" × "+money(WAITER_PRICE),WAITER_PRICE*nw])}
   pastryLines(o).forEach(l=>L.push([pn(l.it)+" "+l.q+" יח׳"+(l.it.dk?" (מבצע "+l.it.dk+" ב-"+money(l.it.dp)+")":" × "+money(l.it.p)),l.cost]));
   if(t.manual!=null)L.push(["התאמה ידנית למחיר כולל",t.manual-t.auto]);
   if(t.stairs)L.push(["מדרגות ללא מעלית, "+Math.abs(parseInt(o.floor,10))+" קומות × "+money(STAIR_FEE),t.stairs]);
@@ -429,6 +430,7 @@ function totals(o){
   if(WARE_SURCH[mm.ware])extras+=WARE_SURCH[mm.ware]*(+o.qty||0);
   if(mm.drinks)extras+=DRINK_PRICE*(+o.qty||0);
   extras+=pastryTotal(o);
+  extras+=WAITER_PRICE*wtrsOf(o).length;
   const stairs=stairsFee(o);
   const auto=food+extras+stairs+(fee||0),manual=(o.totalManual!=null&&o.totalManual!==""&&!isNaN(+o.totalManual))?+o.totalManual:null;
   return {up,food,fee,extras,stairs,auto,manual,feeMissing:fee==null,total:manual!=null?manual:auto};
@@ -1059,7 +1061,7 @@ function openOrderForm(id){
     <div class="field"><label for="f_invName">שם לחשבונית</label><input id="f_invName" value="${esc(o.invName)}" placeholder="ריק = שם הלקוח"></div>
     <div class="field"><label for="f_invDetails">מה לפרט בחשבונית</label><input id="f_invDetails" value="${esc(o.invDetails)}"></div>
     <div class="full" id="calc" style="background:var(--accent-soft);border-radius:10px;padding:8px 12px"></div>
-    <div class="field full" id="wtrF"><label>מלצרים לאירוע</label>${wEdHtml()}</div>
+    <div class="field full" id="wtrF"><label>מלצרים לאירוע (₪${WAITER_PRICE} למלצר)</label>${wEdHtml()}</div>
     <div class="field full"><label for="f_notes">הערות להזמנה</label><textarea id="f_notes" rows="2">${esc(o.notes)}</textarea></div>
     <div class="field full"><label>צילום הזמנה</label><input type="file" id="f_photo" accept="image/*"><div id="pv">${o.photoUrl?`<img ${msrc(o.photoUrl)} style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`:""}</div></div>
    </div><div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-cancel>ביטול</button></div></form>`,m=>{
@@ -1124,7 +1126,7 @@ function openOrderForm(id){
         const n10=Math.ceil(need/10)*10;$("brNeed").textContent=q?(soup?`1.5 למנה: ${need} יחידות${n10!==need?", מעוגל לעשרות "+n10:""} (בלי לחמניות)`:`1 למנה: ${need} יחידות`):"";
         el.textContent=bs?`סה״כ ${bs} מתוך ${soup?n10:need}`:"";el.style.color=bs&&bad?"var(--bad)":""}
       const city=cityRowV($("f_city").value,formPv);$("feeF").hidden=!!city||isPick();
-      const d={pv:formPv,totalManual:$("f_tm").value,delivery:isPick()?"איסוף עצמי":"משלוח",pastry:readPastry(),menu:$("f_type").value==="מנות בשריות"?readMenu():null,type:$("f_type").value,qty:$("f_qty").value,price:$("f_price").value,city:$("f_city").value,building:$("f_building").value,floor:$("f_floor").value,elevator:$("f_elevator").value,stairs:$("f_stairs").value,feeManual:$("f_fee").value};
+      const d={pv:formPv,totalManual:$("f_tm").value,delivery:isPick()?"איסוף עצמי":"משלוח",pastry:readPastry(),menu:$("f_type").value==="מנות בשריות"?readMenu():null,type:$("f_type").value,qty:$("f_qty").value,price:$("f_price").value,city:$("f_city").value,building:$("f_building").value,floor:$("f_floor").value,elevator:$("f_elevator").value,stairs:$("f_stairs").value,feeManual:$("f_fee").value,waiters:wEdRead($("wtrF"))};
       const t=totals(d);
       $("calc").innerHTML=breakdownHtml(d)+(formPv>=PV&&SOUPS.includes(d.type)&&+d.qty>0&&+d.qty<20?`<div style="color:var(--bad);font-weight:700;margin-top:4px">בתפריט המרקים ההזמנה המינימלית היא 20 מנות</div>`:"");const _old=`מנות ${t.up!=null?money(t.food)+" ("+money(t.up)+" למנה)":money(t.food)} ${t.extras?" · תוספות "+money(t.extras):""} · משלוח ${t.fee==null?"דורש תמחור ידני":money(t.fee)}<br><b>סה"כ ${money(t.total)}</b>`;
     };
@@ -1134,7 +1136,7 @@ function openOrderForm(id){
     m.querySelectorAll("[data-cat]").forEach(tg=>{tg.onclick=()=>{const bx=$("mi_"+tg.dataset.cat);bx.hidden=!bx.hidden;tg.setAttribute("aria-expanded",String(!bx.hidden))}});
     {const hb=$("hardBtn");if(hb)hb.onclick=()=>{const bx=$("mi_hard");bx.hidden=!bx.hidden;hb.setAttribute("aria-expanded",String(!bx.hidden))}}
     $("f_photo").onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=await upload(f);if(u){photo=u;$("pv").innerHTML=`<img ${msrc(u)} style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`}};
-    wEdInit($("wtrF"),wtrsOf(o),()=>{dirty=true});
+    wEdInit($("wtrF"),wtrsOf(o),()=>{dirty=true;sync()});
     guardClose(m,()=>dirty);
     $("of").onsubmit=async ev=>{
       ev.preventDefault();
