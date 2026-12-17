@@ -241,9 +241,11 @@ const surchP=(n,pv)=>pv>=PV&&SURCH5[n]!=null?SURCH5[n]:(SURCH[n]?SURCH[n].price:
 /* סוג ההזמנה לפי האפיון. הזמנה ישנה בלי השדה נחשבת משלוח עם ציוד או איסוף עצמי, כמו היום */
 const KINDS=[["equip","משלוח עם ציוד"],["disposable","משלוח עם חד פעמי"],["none","משלוח בלי כלום"],["pickup","איסוף עצמי"]];
 const kindOf=o=>o&&o.delivery==="איסוף עצמי"?"pickup":(o&&["equip","disposable","none"].includes(o.kind)?o.kind:"equip");
-const kindLbl=o=>{const k=kindOf(o),l=(KINDS.find(x=>x[0]===k)||[])[1]||"";return k==="pickup"&&o.pickEquip===false?l+" בלי ציוד":k==="pickup"&&o.pickEquip===true?l+" עם ציוד":l};
+const kindLbl=o=>{const k=kindOf(o),l=(KINDS.find(x=>x[0]===k)||[])[1]||"";return k==="pickup"&&o.pickEquip===false?l+" בלי ציוד":k==="pickup"&&o.pickEquip===true?l+" עם ציוד"+(collectO(o)?" · איסוף ציוד על ידינו":" · הלקוח מחזיר"):l};
 /* הזמנה שלא יוצא איתה ציוד שחוזר: נסגרת בתשלום מלא, בלי שלב איסוף ציוד */
 const noEquipO=o=>{const k=kindOf(o);return k==="disposable"||k==="none"||(k==="pickup"&&o.pickEquip===false)};
+/* איסוף עצמי עם ציוד: ברירת המחדל היא שהלקוח מחזיר את הציוד למסעדה. אם המשרד סימן "איסוף ציוד על ידינו" (collectByUs), ההזמנה מופיעה לנהגים במסך "איסוף ציוד" עם כתובת האיסוף */
+const collectO=o=>!!o&&o.delivery==="איסוף עצמי"&&!!o.collectByUs&&!noEquipO(o);
 const wareOf=o=>(o.menu&&o.menu.ware)||o.ware||"";
 const SOUPS=["מרק עוף","מרק בשר"],BREADS=["לחמניות","פיתה תימנית","סלוף","לחוח"];
 function readMenu(){
@@ -449,7 +451,7 @@ const isClosed=o=>fullyDone(o)&&(!o.closeConfirm||!!o.closedAt);
 const readyToClose=o=>fullyDone(o)&&!!o.closeConfirm&&!o.closedAt;
 const isCancelled=o=>o.status==="cancelled";
 const effVehicle=o=>{const t=trk(o.id),d=users.get(o.assigneeId);return vehicles.get(t.vehicleId||(d&&d.vehicleId)||o.vehicleId)||null};
-const addrOf=o=>o.delivery==="איסוף עצמי"?"איסוף עצמי":[(o.street||"")+" "+(o.houseNo||""),o.city].map(x=>String(x).trim()).filter(Boolean).join(", ");
+const addrOf=o=>o.delivery==="איסוף עצמי"&&!(o.collectByUs&&o.city)?"איסוף עצמי":[(o.street||"")+" "+(o.houseNo||""),o.city].map(x=>String(x).trim()).filter(Boolean).join(", ");
 const wazeUrl=o=>"https://waze.com/ul?q="+encodeURIComponent(addrOf(o))+"&navigate=yes";
 function lastStatus(o){
   const t=trk(o.id);
@@ -474,6 +476,8 @@ const stageOf=o=>o.stage==="pending"?"pending":"kitchen";
 const isPickO=o=>!!o&&o.delivery==="איסוף עצמי";
 /* ההזמנה יצאה: במשלוח "יצאתי לדרך", באיסוף עצמי "העמסה ללקוח" */
 const wentOut=o=>{const t=trk(o.id);return !!(t.leftAt||(isPickO(o)&&t.loadAt))};
+/* הזמנות במסך "איסוף ציוד": משלוח שיצא, ואיסוף עצמי שסומן "איסוף ציוד על ידינו" אחרי שהלקוח אסף. איסוף עצמי רגיל לא מופיע: הלקוח מחזיר בעצמו */
+const inPickupList=o=>!isCancelled(o)&&!trk(o.id).returnedAt&&(isPickO(o)?collectO(o)&&wentOut(o):!!trk(o.id).leftAt);
 function statusOf(o){
   const t=trk(o.id);
   if(isCancelled(o))return {k:"cancelled",l:o.cancelLate?"בוטלה · ביטול מאוחר":"בוטלה"};
@@ -494,7 +498,7 @@ function notifyAll(text,o,push){notify(text,{roles:ALL_ROLES,userIds:o&&o.assign
 /* push: למי ההתראה מצלצלת גם בטלפון כשהאפליקציה סגורה. true = לאותם נמענים, או {roles,userIds}. בלי push = רק בתוך האפליקציה */
 const pushTo=(roles,uids)=>{const r=(roles||[]).filter(Boolean),u=(uids||[]).filter(Boolean);return r.length||u.length?{roles:r,userIds:u}:null};
 function orderStartMs(o){const d=parseD(o.date);if(isNaN(d.getTime()))return null;const w=winStart(o.window);return d.getTime()+(w!=null?w:0)*60000}
-const FIELD_LBL={first:"שם פרטי",last:"שם משפחה",phones:"טלפונים",city:"עיר",street:"רחוב",houseNo:"מספר בית",building:"סוג מבנה",floor:"קומה",apt:"דירה",elevator:"מעלית",stairs:"מדרגות",date:"תאריך",window:"שעות אספקה",type:"סוג הזמנה",qty:"כמות מנות",price:"מחיר",packaging:"אריזה",eventType:"סוג אירוע",pastry:"בצקים ונלווים",menu:"תפריט",rice:"אורז",feeManual:"דמי משלוח ידניים",photoUrl:"צילום הזמנה",totalManual:"מחיר כולל ידני",delivery:"משלוח או איסוף",status:"מצב ההזמנה",stage:"שלב",assigneeId:"נהג משובץ",vehicleId:"רכב",waiters:"מלצרים",cancelLate:"ביטול מאוחר",cancelledAt:"זמן ביטול",cancelledBy:"ביטל",closedAt:"נסגרה",closedBy:"סגר",stageAt:"זמן שינוי שלב",stageBy:"שינה שלב",payments:"תשלומים",prepStartAt:"התחלת הכנה",readyAt:"מוכן",downAt:"ירד למשלוח",loadStartAt:"התחלת העמסה",loadAt:"הועמס",loadChecks:"רשימת העמסה",loadMissing:"חסר בהעמסה",leftAt:"יצא לדרך",leftDriverId:"נהג שיצא",arrivedAt:"הגיע ליעד",returnedAt:"הציוד הוחזר",returnedBy:"החזיר ציוד",returnChecks:"רשימת החזרה",returnMissing:"חסר בהחזרה",noEquip:"ללא ציוד",pickupAt:"יצא לאסוף ציוד",pickupDriverId:"נהג שאוסף",access:"קבצי גישה",accessNote:"הערת גישה",inv:"חשבונית שהנהג רשם",custMsg:"הודעה ללקוח",customerPhoto:"צילום לקוח",kind:"סוג הזמנה",pickEquip:"ציוד באיסוף עצמי",ware:"חד פעמי",breads:"חלוקת מאפים",invName:"שם לחשבונית",invDetails:"מה לפרט בחשבונית",notes:"הערות",pv:"גרסת מחירון",noEquipAuto:"ללא ציוד (אוטומטי)",eqQty:"כמויות ציוד",eqChg:"שינוי כמויות אחרי התחלת הכנה",loadMiss:"חוסר בהעמסה",loadMissOk:"אישור חוסר בהעמסה",retQty:"כמה ציוד חזר",eqMissing:"ציוד שלא חזר",eqLog:"ציוד חסר שחזר או נסגר",amitAt:"לחמניות מעמית הוזמנו",amitBy:"סימן הזמנת לחמניות",prepChg:"שינוי ברשימת ההכנה"};
+const FIELD_LBL={first:"שם פרטי",last:"שם משפחה",phones:"טלפונים",city:"עיר",street:"רחוב",houseNo:"מספר בית",building:"סוג מבנה",floor:"קומה",apt:"דירה",elevator:"מעלית",stairs:"מדרגות",date:"תאריך",window:"שעות אספקה",type:"סוג הזמנה",qty:"כמות מנות",price:"מחיר",packaging:"אריזה",eventType:"סוג אירוע",pastry:"בצקים ונלווים",menu:"תפריט",rice:"אורז",feeManual:"דמי משלוח ידניים",photoUrl:"צילום הזמנה",totalManual:"מחיר כולל ידני",delivery:"משלוח או איסוף",status:"מצב ההזמנה",stage:"שלב",assigneeId:"נהג משובץ",vehicleId:"רכב",waiters:"מלצרים",cancelLate:"ביטול מאוחר",cancelledAt:"זמן ביטול",cancelledBy:"ביטל",closedAt:"נסגרה",closedBy:"סגר",stageAt:"זמן שינוי שלב",stageBy:"שינה שלב",payments:"תשלומים",prepStartAt:"התחלת הכנה",readyAt:"מוכן",downAt:"ירד למשלוח",loadStartAt:"התחלת העמסה",loadAt:"הועמס",loadChecks:"רשימת העמסה",loadMissing:"חסר בהעמסה",leftAt:"יצא לדרך",leftDriverId:"נהג שיצא",arrivedAt:"הגיע ליעד",returnedAt:"הציוד הוחזר",returnedBy:"החזיר ציוד",returnChecks:"רשימת החזרה",returnMissing:"חסר בהחזרה",noEquip:"ללא ציוד",pickupAt:"יצא לאסוף ציוד",pickupDriverId:"נהג שאוסף",access:"קבצי גישה",accessNote:"הערת גישה",inv:"חשבונית שהנהג רשם",custMsg:"הודעה ללקוח",customerPhoto:"צילום לקוח",kind:"סוג הזמנה",pickEquip:"ציוד באיסוף עצמי",collectByUs:"איסוף ציוד על ידינו",ware:"חד פעמי",breads:"חלוקת מאפים",invName:"שם לחשבונית",invDetails:"מה לפרט בחשבונית",notes:"הערות",pv:"גרסת מחירון",noEquipAuto:"ללא ציוד (אוטומטי)",eqQty:"כמויות ציוד",eqChg:"שינוי כמויות אחרי התחלת הכנה",loadMiss:"חוסר בהעמסה",loadMissOk:"אישור חוסר בהעמסה",retQty:"כמה ציוד חזר",eqMissing:"ציוד שלא חזר",eqLog:"ציוד חסר שחזר או נסגר",amitAt:"לחמניות מעמית הוזמנו",amitBy:"סימן הזמנת לחמניות",prepChg:"שינוי ברשימת ההכנה"};
 const askedClose=new Set();
 async function closeOrder(o){
   if(!isStaff()||!readyToClose(o))return;
@@ -650,7 +654,7 @@ function render(){
   m.innerHTML=`<button type="button" class="avatar" data-menu aria-label="תפריט משתמש" style="border:0;padding:0;overflow:hidden;cursor:pointer;${me.color&&!me.photo?"background:"+esc(me.color)+";color:#fff":""}">${me.photo?`<img ${msrc(me.photo)} alt="" style="width:100%;height:100%;object-fit:cover">`:esc(initials(me))}</button><span data-menu style="cursor:pointer">${esc(fullName(me))}<br><small>${esc(me.type)}</small></span>`;
   const items=navItems();if(!items.some(x=>x[0]===view))view=items[0][0];
   const unread=unreadCount();
-  const oc=visibleOrders().filter(o=>matchFilter(o,ofilter)).length;const pk=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&trk(o.id).leftAt&&!trk(o.id).returnedAt).length;
+  const oc=visibleOrders().filter(o=>matchFilter(o,ofilter)).length;const pk=[...orders.values()].filter(inPickupList).length;
   nav.innerHTML=items.map(([k,l])=>`<button class="tab" type="button" data-v="${k}" aria-pressed="${view===k}">${l}${k==="notifs"&&unread?`<span class="badge">${unread}</span>`:""}${k==="orders"&&oc?`<span class="badge" aria-label="${oc} הזמנות מוצגות">${oc}</span>`:""}${k==="kitchen"?(()=>{const kc=[...orders.values()].filter(o=>!isCancelled(o)&&stageOf(o)!=="pending"&&o.date===todayS()&&!trk(o.id).prepStartAt&&!trk(o.id).readyAt&&!trk(o.id).downAt&&!trk(o.id).loadStartAt&&!trk(o.id).leftAt).length;return kc?`<span class="badge" aria-label="${kc} ממתינות להכנה">${kc}</span>`:""})():""}${k==="prep"?(()=>{const c=prepBadge();return c?`<span class="badge" aria-label="${c} דורשות טיפול">${c}</span>`:""})():""}${k==="pickup"&&pk?`<span class="badge" aria-label="${pk} ממתינות לאיסוף">${pk}</span>`:""}${k==="issues"?(()=>{const ic=openIssues().length;return ic?`<span class="badge" aria-label="${ic} הזמנות פתוחות">${ic}</span>`:""})():""}${k==="bakery"?(()=>{const bc=[...orders.values()].filter(o=>!isCancelled(o)&&o.date===bakeDate&&(o.type==="מרק עוף"||o.type==="מרק בשר")).length;return bc?`<span class="badge" aria-label="${bc} הזמנות למאפיה">${bc}</span>`:""})():""}</button>`).join("");
   ({orders:renderOrders,archive:renderArchive,users:renderUsers,vehicles:renderVehicles,waiters:renderWaiters,prices:renderPrices,routes:renderRoutes,bakery:renderBakery,kitchen:renderKitchen,prep:renderPrep,pickup:renderPickup,notifs:renderNotifs,issues:renderIssues}[view==="issues"&&!isStaff()?"orders":view]||renderOrders)();
 }
@@ -1048,7 +1052,7 @@ function openOrderForm(id){
     <div class="field"><label for="f_eventType">סוג האירוע</label><select id="f_eventType"><option value=""></option>${EVENTS.map(x=>`<option${x===(EVENTS.includes(o.eventType)?o.eventType:(o.eventType?"אחר":""))?" selected":""}>${x}</option>`).join("")}</select></div><div class="field" id="evOtherF" hidden><label for="f_evOther">פרט סוג אירוע</label><input id="f_evOther" value="${esc(o.eventType&&!EVENTS.includes(o.eventType)?o.eventType:"")}"></div>
     <div class="field"><label for="f_type">סוג הזמנה</label><select id="f_type">${OTYPES.map(x=>`<option${x===o.type?" selected":""}>${x}</option>`).join("")}</select></div>
     <div class="field"><label for="f_qty">מספר מנות</label><input id="f_qty" type="number" min="1" inputmode="numeric" value="${esc(o.qty)}" required></div>
-    <div class="field full" id="packF"><label>אריזה (חובה)</label><div class="pk" style="margin-top:0" role="radiogroup" aria-label="אריזה">${PACK_FORM.map(p=>`<label ${p==="צידנית למרק"?'id="packCool"':""} style="color:${packCol(p)};border-color:${packCol(p)}"><input type="radio" name="f_pack" value="${esc(p)}" ${o.packaging===p?"checked":""}>${packIcon(p)}${esc(p)}</label>`).join("")}</div><div class="fhint" id="packHint"></div></div>
+    <div class="field full" id="packF"><label>אריזה (חובה)</label><div class="pk" style="margin-top:0" role="radiogroup" aria-label="אריזה">${PACK_FORM.map(p=>`<label ${p==="צידנית למרק"?'id="packCool"':""} style="color:${packCol(p)};border-color:${packCol(p)}"><input type="radio" name="f_pack" value="${esc(p)}" ${o.packaging===p?"checked":""}>${packIcon(p)}${esc(p)}</label>`).join("")}</div><div class="fhint" id="packHint"></div><label id="collectF" hidden style="display:flex;align-items:center;gap:8px;min-height:48px;margin-top:8px;padding:4px 12px;border:2px solid var(--line);border-radius:12px;font-weight:800;cursor:pointer"><input type="checkbox" id="f_collect" ${o.collectByUs?"checked":""} style="width:22px;height:22px;min-height:0;margin:0;flex:none">🚚 איסוף ציוד על ידינו (נהג יאסוף את הציוד מהלקוח)</label></div>
     <div class="field" id="riceF" hidden><label for="f_rice">אורז לבן</label><select id="f_rice">${["ללא","אורז לבן"].map(x=>`<option${x===(o.rice||"ללא")?" selected":""}>${x}</option>`).join("")}</select></div>
     <div class="field" id="priceF" hidden><label for="f_price">מחיר (₪)</label><input id="f_price" type="number" min="0" value="${esc(o.price)}"></div>
     <div class="field" id="feeF"><label for="f_fee">מחיר משלוח (₪)</label><input id="f_fee" type="number" min="0" value="${esc(o.feeManual)}"></div>
@@ -1103,7 +1107,7 @@ function openOrderForm(id){
       const b=$("f_building").value;
       $("bOther").hidden=b!=="אחר";$("bFields").hidden=!["בניין","בית כנסת","אולם","בית פרטי"].includes(b);
       $("aptF").hidden=b!=="בניין";
-      {const pk=isPick();["f_city","f_street","f_houseNo","f_building"].forEach(i=>{const f=$(i).closest(".field");if(f)f.hidden=pk});["f_city","f_street","f_houseNo"].forEach(i=>{$(i).required=!pk});if(pk){$("bFields").hidden=true;$("bOther").hidden=true}
+      {const pk0=isPick(),pkv=(document.querySelector('input[name="f_pack"]:checked')||{}).value||"",cl=pk0&&!!pkv&&packRet(pkv);$("collectF").hidden=!cl;const pk=pk0&&!(cl&&$("f_collect").checked);["f_city","f_street","f_houseNo","f_building"].forEach(i=>{const f=$(i).closest(".field");if(f)f.hidden=pk});["f_city","f_street","f_houseNo"].forEach(i=>{$(i).required=!pk});if(pk){$("bFields").hidden=true;$("bOther").hidden=true}
         const ws=$("f_window"),mode=pk?"p":"d";if(ws.dataset.mode===undefined)ws.dataset.mode=o.delivery==="איסוף עצמי"?"p":"d";
         if(ws.dataset.mode!==mode){const cur=ws.value;ws.innerHTML='<option value=""></option>'+(pk?PICK_HOURS:WINDOWS).map(w=>`<option${w===cur?" selected":""}>${esc(w)}</option>`).join("");ws.dataset.mode=mode}}
       {const fl=$("f_floor"),hall=HALLS.includes(b);fl.type=hall?"number":"text";if(hall){fl.min=-3;fl.max=4;fl.step=1}else{fl.removeAttribute("min");fl.removeAttribute("max");fl.removeAttribute("step")}}
@@ -1116,7 +1120,7 @@ function openOrderForm(id){
       {const dl=delOf(),soup=SOUPS.includes($("f_type").value),cool=document.querySelector('#packCool input');
         $("packCool").hidden=!soup;if(!soup&&cool&&cool.checked)cool.checked=false;
         const pk=(document.querySelector('input[name="f_pack"]:checked')||{}).value||"";
-        $("packHint").textContent=!pk?"בחר אריזה":packRet(pk)?"יוצא ציוד שחוזר. ההזמנה תחכה לאיסוף ציוד.":"לא יוצא ציוד שחוזר. ההזמנה נסגרת בתשלום מלא.";$("packHint").className="fhint"+(pk?"":" bad");
+        $("packHint").textContent=!pk?"בחר אריזה":packRet(pk)?(dl==="p"?($("f_collect").checked?"יוצא ציוד שחוזר. נהג יאסוף את הציוד מהכתובת שלמטה.":"יוצא ציוד שחוזר. הלקוח מחזיר את הציוד למסעדה."):"יוצא ציוד שחוזר. ההזמנה תחכה לאיסוף ציוד."):"לא יוצא ציוד שחוזר. ההזמנה נסגרת בתשלום מלא.";$("packHint").className="fhint"+(pk?"":" bad");
         {const lux=$("wareLux"),li=lux.querySelector("input"),meat=$("f_type").value==="מנות בשריות";lux.hidden=!meat;if(!meat&&li.checked)li.checked=false}
         }
       {const ty=$("f_type").value,soup=SOUPS.includes(ty),meat=ty==="מנות בשריות",q=+$("f_qty").value||0;
@@ -1166,7 +1170,10 @@ function openOrderForm(id){
       rec.breads=v("type")==="מנות בשריות"?readBreads():SOUPS.includes(v("type"))?(({["לחמניות"]:_r,...b})=>b)(readBreads()):null;
       rec.totalManual=$("f_tm").value.trim()===""?null:+$("f_tm").value;
       rec.delivery=isPick()?"איסוף עצמי":"משלוח";
-      if(isPick())Object.assign(rec,{city:"",street:"",houseNo:"",building:"",floor:"",apt:"",elevator:"",stairs:"",feeManual:null});
+      rec.collectByUs=isPick()&&packRet(pk)&&$("f_collect").checked?true:null;
+      if(rec.collectByUs&&(!rec.city||!rec.street||!rec.houseNo)){toast("באיסוף ציוד על ידינו חובה כתובת לאיסוף: עיר, רחוב ומספר",true);return}
+      if(isPick()&&!rec.collectByUs)Object.assign(rec,{city:"",street:"",houseNo:"",building:"",floor:"",apt:"",elevator:"",stairs:"",feeManual:null});
+      else if(isPick())rec.feeManual=null;
       if(!rec.window||!rec.date||!rec.qty){toast("חסרים תאריך, שעות אספקה או כמות",true);return}
       try{
         if(id){const prev=Object.assign({},orders.get(id)||{});
@@ -1302,6 +1309,7 @@ function drawDetail(){
      ${S("arrived",(lockDrv&&!t.arrivedAt?"🔒 ":"")+"הגעתי ליעד",t.arrivedAt?hhmm(t.arrivedAt):"",!lockDrv||!!t.arrivedAt)}`}
      ${S("paid",(lockDrv&&!paid?"🔒 ":"")+"שולם",paid>0?money(paid)+" מתוך "+money(tt.total):"",!lockDrv||paid>0)}
      ${isPickO(o)?"":retLineHtml(o)}
+     ${collectO(o)&&!t.returnedAt?`<div class="c-sub" style="text-align:center">🚚 איסוף ציוד על ידינו: נהג אוסף את הציוד מ${esc(addrOf(o))}, במסך "איסוף ציוד"</div>`:""}
      ${isPickO(o)?`<div style="display:flex;gap:8px;align-items:stretch"><div style="flex:1;min-width:0">${S("returned",t.noEquip?"ללא ציוד":"הוחזר ציוד",t.returnedAt?fmtDate(iso(new Date(t.returnedAt)))+" "+hhmm(t.returnedAt)+" · "+(t.noEquip?"סימן: ":"החזיר: ")+esc(fullName(users.get(t.returnedBy))||"לא ידוע")+(t.returnMissing&&t.returnMissing.length?" · חסר: "+esc(t.returnMissing.join(", ")):""):"",!!wentOut(o)&&!t.returnedAt)}</div><button class="step ${t.noEquip?"done":"todo"}" type="button" data-noeq style="width:auto;flex:none;min-width:96px;font-size:17px;padding:0 10px" ${act&&wentOut(o)&&!t.returnedAt?"":"disabled"}>ללא ציוד</button></div>`:""}
    </div>
    ${canAddr(o)?`<div style="margin-top:8px"><button class="btn sm" type="button" data-addr>${isPickO(o)?"🚚 הפוך למשלוח":"✎ עריכת כתובת וטלפון"}</button></div>`:""}
@@ -1447,7 +1455,7 @@ function openAddrEdit(o){
       const b=v("building")==="אחר"?(v("bOther")||"אחר"):v("building");
       if(HALLS.includes(b)&&v("floor")!==""){const fl=parseInt(v("floor"),10);if(isNaN(fl)||fl<-3||fl>4){toast("באולם או בבית כנסת הקומה חייבת להיות בין -3 ל-4",true);return}}
       const want={phones:ph,city:v("city"),street:v("street"),houseNo:v("houseNo"),building:b,floor:v("floor"),apt:b==="בניין"?v("apt"):"",elevator:v("elevator"),stairs:v("stairs")};
-      if(conv){if(!v("window")){toast("צריך לבחור שעות אספקה",true);return}Object.assign(want,{delivery:"משלוח",window:v("window"),feeManual:null})}
+      if(conv){if(!v("window")){toast("צריך לבחור שעות אספקה",true);return}Object.assign(want,{delivery:"משלוח",window:v("window"),feeManual:null});if(isStaff()&&o.collectByUs)want.collectByUs=null}
       const nz=x=>x==null?"":Array.isArray(x)?JSON.stringify(x):String(x);
       const patch={};for(const [k,x] of Object.entries(want))if(nz(o[k])!==nz(x))patch[k]=x;
       if(!Object.keys(patch).length){back();return}
@@ -1597,7 +1605,7 @@ function retLineHtml(o){
   return `<div class="c-sub" style="text-align:center">איסוף הציוד: במסך "איסוף ציוד"</div>${isStaff()&&!isCancelled(o)?`<div style="display:flex;gap:8px;justify-content:center;margin-top:6px"><button class="btn sm" type="button" data-sret="yes">הוחזר ציוד</button><button class="btn sm" type="button" data-sret="no">ללא ציוד</button></div>`:""}`;
 }
 async function markNoEquip(o){
-  const t0=trk(o.id);if(!canAct(o)&&!(isDriver()&&!isPickO(o))||!wentOut(o)||t0.returnedAt)return;
+  const t0=trk(o.id);if(!canAct(o)&&!(isDriver()&&(!isPickO(o)||collectO(o)))||!wentOut(o)||t0.returnedAt)return;
   if(!(await confirmDlg("לסמן את הזמנה מספר "+o.num+" כ\"ללא ציוד\"? אם לחצת בטעות, אפשר לחזור שלב אחד.",{ok:"סמן ללא ציוד",cancel:"ביטול"})))return;
   await updTrack(o.id,()=>({returnedAt:Date.now(),returnedBy:me.id,noEquip:true,returnChecks:null,returnMissing:[]}));notify(`${fullName(me)} סימן את הזמנה מספר ${o.num} כ"ללא ציוד"`,{orderId:o.id});if(detailId===o.id)drawDetail();afterProgress(o);
 }
@@ -1713,13 +1721,13 @@ function pickVehicle(o){
 /* ============ pickup (equipment collection) ============ */
 function pickVehHtml(o,pd){const v=(pd&&vehicles.get(pd.vehicleId))||effVehicle(o);if(!v)return "";const l=stripVeh([v.company,v.model].filter(Boolean).join(" "));return `<span class="row" style="gap:6px;flex-wrap:nowrap">${v.photo?`<img class="avatar" style="width:48px;height:48px" data-big="${esc(v.photo)}" ${msrc(v.photo)} alt="${esc(l)}">`:""}<b>${esc(l)}</b></span>`}
 function renderPickup(){
-  const list=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&trk(o.id).leftAt&&!trk(o.id).returnedAt).sort((a,b)=>a.date.localeCompare(b.date));
+  const list=[...orders.values()].filter(inPickupList).sort((a,b)=>a.date.localeCompare(b.date));
   let h=`<div class="bar"><b>הזמנות שסופקו וממתינות לאיסוף ציוד</b></div>`;
   if(!list.length)h+=`<div class="empty">אין הזמנות לאיסוף</div>`;
   h+=`<div class="grid">`+list.map(o=>{
     const t=trk(o.id),tt=totals(o),paid=paidSum(t)>=tt.total-0.5,pd=users.get(t.pickupDriverId);
     return `<div class="cube" data-open="${esc(o.id)}"><div class="c1"><span>#${esc(o.num)}</span><span>${fmtDate(o.date)}</span></div>
-      <div class="c-name">${esc(o.first)} ${esc(o.last)}</div><div class="c-addr">${esc(addrOf(o))}</div>
+      <div class="c-name">${esc(o.first)} ${esc(o.last)}</div><div class="c-addr">${esc(addrOf(o))}</div>${isPickO(o)?`<span class="chip" style="font-weight:800">איסוף עצמי · איסוף ציוד על ידינו</span>`:""}
       <span class="stat ${paid?"":"wait"}">${paid?"שולם":"לא שולם · יתרה "+money(tt.total-paidSum(t))}</span>
       ${t.pickupAt?`<span class="stat wait">בתהליך איסוף</span><div class="row" style="flex-wrap:nowrap"><div class="c-drv" style="background:${esc((pd&&pd.color)||"#8A7767")}">🚚 נהג באיסוף: ${esc(fullName(pd)||"לא ידוע")}</div>${pickVehHtml(o,pd)}</div>
         ${isDriver()&&t.pickupDriverId&&t.pickupDriverId!==me.id?`<div class="c-sub">ההזמנה נעולה לנהג שיצא לאסוף אותה</div>`:`<a class="navb" href="${esc(wazeUrl(o))}" target="_blank" rel="noopener">🚗 נווט בוויז</a>
