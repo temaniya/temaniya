@@ -1189,8 +1189,8 @@ function openOrderForm(id){
 }
 
 /* ============ order detail + tracking ============ */
-/* איסוף עצמי: גם המשרד מסמן העמסה ללקוח, תשלום והחזרת ציוד */
-const canAct=o=>isAdmin()||(isPickO(o)&&isOffice())||(isDriver()&&o.assigneeId===me.id);
+/* משרד ואדמין: כל השלבים בכל הזמנה, בכל שלב, ואפשר לדלג על שלבים. נהג: רק בהזמנה שלו */
+const canAct=o=>isStaff()||(isDriver()&&o.assigneeId===me.id);
 let detailId=null;
 function stepState(o){
   const t=trk(o.id),tt=totals(o);
@@ -1296,9 +1296,10 @@ function drawDetail(){
    <div class="steps">
      ${S("load",isPickO(o)?"העמסה ללקוח":"התחלתי להעמיס",t.loadAt?(isPickO(o)?"הועמסה ללקוח ":"הועמס ")+hhmm(t.loadAt)+(t.loadMissing&&t.loadMissing.length?" · חסר: "+esc(t.loadMissing.join(", ")):""):t.loadStartAt?"בהעמסה":"",!t.loadStartAt||!!t.loadAt)}
      ${t.loadStartAt&&!t.loadAt?loadBtnsHtml(o,act):""}
+     ${isStaff()&&!t.loadAt&&!isCancelled(o)?`<button class="btn sm" type="button" data-skipload>⏭ דילוג: לסמן שההזמנה הועמסה</button>`:""}
      ${!t.loadAt&&t.loadMiss&&t.loadMiss.length?`<div style="background:#B26A00;color:#fff;border-radius:12px;padding:10px 14px;font-weight:800;font-size:17px">חסר: ${esc((t.loadMissing||[]).join(", "))}<br><small style="font-weight:600">${isStaff()?"אחרי בירור עם הנהג אפשר לאשר, וההזמנה תיפתח להמשך":"המשרד יאשר, ואז אפשר להמשיך"}</small></div>${isStaff()?`<button class="btn pri" type="button" data-lmok="${esc(o.id)}" style="min-height:56px;font-size:18px">✓ אשר חוסר ופתח להמשך</button>`:""}`:""}
-     ${isPickO(o)?"":`${S("left",(lockGo?"🔒 ":"")+"יצאתי לדרך",t.leftAt?hhmm(t.leftAt):"",!lockGo)}
-     ${S("arrived",(lockGo&&!t.arrivedAt?"🔒 ":"")+"הגעתי ליעד",t.arrivedAt?hhmm(t.arrivedAt):"",!lockGo||!!t.arrivedAt)}`}
+     ${isPickO(o)?"":`${S("left",(lockDrv?"🔒 ":"")+"יצאתי לדרך",t.leftAt?hhmm(t.leftAt):"",!lockDrv)}
+     ${S("arrived",(lockDrv&&!t.arrivedAt?"🔒 ":"")+"הגעתי ליעד",t.arrivedAt?hhmm(t.arrivedAt):"",!lockDrv||!!t.arrivedAt)}`}
      ${S("paid",(lockDrv&&!paid?"🔒 ":"")+"שולם",paid>0?money(paid)+" מתוך "+money(tt.total):"",!lockDrv||paid>0)}
      ${isPickO(o)?"":retLineHtml(o)}
      ${isPickO(o)?`<div style="display:flex;gap:8px;align-items:stretch"><div style="flex:1;min-width:0">${S("returned",t.noEquip?"ללא ציוד":"הוחזר ציוד",t.returnedAt?fmtDate(iso(new Date(t.returnedAt)))+" "+hhmm(t.returnedAt)+" · "+(t.noEquip?"סימן: ":"החזיר: ")+esc(fullName(users.get(t.returnedBy))||"לא ידוע")+(t.returnMissing&&t.returnMissing.length?" · חסר: "+esc(t.returnMissing.join(", ")):""):"",!!wentOut(o)&&!t.returnedAt)}</div><button class="step ${t.noEquip?"done":"todo"}" type="button" data-noeq style="width:auto;flex:none;min-width:96px;font-size:17px;padding:0 10px" ${act&&wentOut(o)&&!t.returnedAt?"":"disabled"}>ללא ציוד</button></div>`:""}
@@ -1315,7 +1316,7 @@ function drawDetail(){
    ${o.notes?`<div class="sec"><h3>הערות</h3><div style="white-space:pre-wrap">${esc(o.notes)}</div></div>`:""}
    <div class="sec"><h3>פירוט חשבון</h3>${breakdownHtml(o)}</div>
    ${isStaff()?`<div class="sec"><h3>היסטוריה</h3><div id="hist"><button class="btn sm" type="button" data-hist>הצג היסטוריה</button></div></div>`:""}
-   ${isAdmin()?`<div class="sec"><h3>ניהול (אדמין)</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-aedit>✐ עריכת פרטי ההזמנה</button><button class="btn" type="button" data-atrk>עריכת מעקב ותשלומים</button><button class="btn bad" type="button" data-rstg="${esc(o.id)}">איפוס שלבים</button></div></div>`:""}
+   ${isStaff()?`<div class="sec"><h3>ניהול (${isAdmin()?"אדמין":"משרד"})</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-aedit>✐ עריכת פרטי ההזמנה</button><button class="btn" type="button" data-atrk>${isAdmin()?"עריכת מעקב ותשלומים":"עריכת שלבים ושעות"}</button><button class="btn bad" type="button" data-rstg="${esc(o.id)}">איפוס שלבים</button></div></div>`:""}
    <div class="sec"><h3>גישה לציוד (לנהג שאוסף)</h3>
      ${acc.length?`<div class="media">${acc.map((m,i)=>m.type==="video"?`<video ${msrc(m.url,1)} controls playsinline preload="metadata"></video>`:`<img data-big="${esc(m.url)}" ${msrc(m.url)} style="cursor:zoom-in" alt="">`).join("")}</div>`:""}
      <div class="field"><label for="an">הערה על הגישה</label><input id="an" value="${esc(t.accessNote||"")}" ${canMedia?"":"disabled"}></div>
@@ -1332,6 +1333,8 @@ function drawDetail(){
     m.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>doStep(o,b.dataset.step));
     m.querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>loadGroupDlg(o,b.dataset.lg));
     const ne=m.querySelector("[data-noeq]");if(ne)ne.onclick=()=>markNoEquip(o);
+    const sk=m.querySelector("[data-skipload]");if(sk)sk.onclick=async()=>{if(await confirmDlg("לסמן שהזמנה מספר "+o.num+" הועמסה, בלי לסמן את כפתורי ההעמסה? אם לחצת בטעות, אפשר לחזור שלב אחד.",{ok:"סמן הועמס",cancel:"ביטול"})){await skipLoad(o);drawDetail()}};
+    m.querySelectorAll("[data-sret]").forEach(b=>b.onclick=()=>b.dataset.sret==="no"?markNoEquip(o):returnEquip(o));
     const cv=m.querySelector("[data-chveh]");if(cv)cv.onclick=()=>pickVehicle(o);
     const we=m.querySelector("[data-wedit]");if(we)we.onclick=()=>editWaiters(o);
     const ae=m.querySelector("[data-aedit]");if(ae)ae.onclick=()=>{detailId=null;openOrderForm(o.id)};
@@ -1394,7 +1397,7 @@ async function undoStep(o){
   else if(s.k==="returned")patch=()=>({returnedAt:null,returnChecks:null,returnMissing:null,returnedBy:null,noEquip:null,retQty:null,eqMissing:null,eqLog:null});
   else if(s.k==="arrived")patch=c=>Object.assign({arrivedAt:null},c.noEquipAuto?CLR_NEQ:{});
   else if(s.k==="left")patch=()=>({leftAt:null,leftDriverId:null,eta:null});
-  else patch=c=>Object.assign({loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null},isPickO(o)?{leftAt:null,leftDriverId:null}:{},isPickO(o)&&c.noEquipAuto?CLR_NEQ:{});
+  else patch=c=>Object.assign({loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,loadSkip:null},isPickO(o)?{leftAt:null,leftDriverId:null}:{},isPickO(o)&&c.noEquipAuto?CLR_NEQ:{});
   await updTrack(o.id,patch);
   askedClose.delete(o.id);
   notify(`${fullName(me)} חזר שלב אחד אחורה בהזמנה מספר ${o.num}: ביטל "${s.l}"`,{orderId:o.id,userIds:o.assigneeId&&o.assigneeId!==me.id?[o.assigneeId]:[]});
@@ -1503,26 +1506,29 @@ function openTotalEdit(o){
 }
 const TRK_FIELDS=[["readyAt","ההזמנה מוכנה להעמסה"],["loadStartAt","התחלת העמסה"],["loadAt","הועמס"],["leftAt","יצא לדרך"],["arrivedAt","הגיע ליעד"],["pickupAt","התחלת איסוף ציוד"],["returnedAt","הציוד הוחזר"]];
 const toLocalDT=ms=>{if(!ms)return "";const d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
+/* אדמין: שעות השלבים ותשלומים. משרד: שעות השלבים בלבד (תשלומים המשרד רק מוסיף, דרך כפתור "שולם") */
 function openTrackEdit(o){
-  if(!isAdmin())return;
-  const t=trk(o.id);let pays=(t.payments||[]).map(p=>Object.assign({},p));
+  if(!isStaff())return;
+  const adm=isAdmin(),t=trk(o.id);let pays=(t.payments||[]).map(p=>Object.assign({},p));
   const payRows=()=>pays.map((p,i)=>`<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input type="number" min="0" data-pa="${i}" value="${esc(p.amt)}" aria-label="סכום" style="width:100px;min-height:40px"><select data-pm="${i}" aria-label="אמצעי תשלום" style="min-height:40px">${PAYM.map(x=>`<option${x===p.method?" selected":""}>${esc(x)}</option>`).join("")}</select><button class="ib" type="button" data-pdel="${i}" aria-label="מחיקה">🗑️</button></div>`).join("")||`<div class="c-sub">אין תשלומים</div>`;
   openModal(`${xBtn}<h2>עריכת מעקב הזמנה #${esc(o.num)}</h2><p class="c-sub">אפשר לתקן או לנקות כל שלב. שדה ריק הוא שלב שלא בוצע.</p>
    <form id="tf"><div class="fg">${TRK_FIELDS.map(([k,l])=>`<div class="field"><label for="t_${k}">${l}</label><input id="t_${k}" type="datetime-local" value="${toLocalDT(t[k])}"></div>`).join("")}</div>
-   <div class="sec"><h3>תשלומים</h3><div id="tpay">${payRows()}</div><button class="btn sm" type="button" id="tpadd">+ הוספת תשלום</button></div>
+   ${adm?`<div class="sec"><h3>תשלומים</h3><div id="tpay">${payRows()}</div><button class="btn sm" type="button" id="tpadd">+ הוספת תשלום</button></div>`:`<div class="sec"><h3>תשלומים</h3>${pays.length?pays.map(p=>`<div>${money(p.amt)} · ${esc(p.method||"")}</div>`).join(""):`<div class="c-sub">אין תשלומים</div>`}<div class="c-sub">תשלום מוסיפים בכפתור "שולם". תיקון או מחיקה של תשלום: רק אדמין</div></div>`}
    <div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-x>סגירה</button></div></form>`,m=>{
     m.querySelectorAll("[data-x]").forEach(b=>b.onclick=closeModal);
-    const keep=()=>{m.querySelectorAll("[data-pa]").forEach(i=>pays[+i.dataset.pa].amt=+i.value||0);m.querySelectorAll("[data-pm]").forEach(s=>pays[+s.dataset.pm].method=s.value)};
+    const keep=()=>{if(!adm)return;m.querySelectorAll("[data-pa]").forEach(i=>pays[+i.dataset.pa].amt=+i.value||0);m.querySelectorAll("[data-pm]").forEach(s=>pays[+s.dataset.pm].method=s.value)};
     const redraw=()=>{$("tpay").innerHTML=payRows()};
-    $("tpay").onclick=e=>{const b=e.target.closest("[data-pdel]");if(b){keep();pays.splice(+b.dataset.pdel,1);redraw()}};
-    $("tpadd").onclick=()=>{keep();pays.push({amt:0,method:PAYM[0],at:Date.now(),by:me.id});redraw()};
+    if(adm)$("tpay").onclick=e=>{const b=e.target.closest("[data-pdel]");if(b){keep();pays.splice(+b.dataset.pdel,1);redraw()}};
+    if(adm)$("tpadd").onclick=()=>{keep();pays.push({amt:0,method:PAYM[0],at:Date.now(),by:me.id});redraw()};
     $("tf").onsubmit=async ev=>{
       ev.preventDefault();keep();
       const patch={};
       for(const [k] of TRK_FIELDS){const v=$("t_"+k).value;patch[k]=v?new Date(v).getTime():null}
-      patch.payments=pays.filter(p=>+p.amt>0);
+      if(adm)patch.payments=pays.filter(p=>+p.amt>0);
       if(!patch.returnedAt)patch.noEquip=null;
-      try{await updTrack(o.id,()=>patch);closeModal();toast("המעקב נשמר");if(detailId===o.id)drawDetail()}catch(err){toast("השמירה נכשלה: "+((err&&err.message)||""),true)}
+      const old=TRK_FIELDS.filter(([k])=>(+t[k]||null)!==patch[k]).map(([,l])=>l);
+      try{await updTrack(o.id,()=>patch);closeModal();toast("המעקב נשמר");
+        if(old.length)notify(`${fullName(me)} ערך שלבים בהזמנה מספר ${o.num}: ${old.join(", ")}`,{orderId:o.id,userIds:o.assigneeId&&o.assigneeId!==me.id?[o.assigneeId]:[]});if(detailId===o.id)drawDetail()}catch(err){toast("השמירה נכשלה: "+((err&&err.message)||""),true)}
     };
   });
 }
@@ -1587,7 +1593,8 @@ function payDlg(o){
 function retLineHtml(o){
   const t=trk(o.id);
   if(t.returnedAt)return `<div class="step done" style="cursor:default"><span>${t.noEquip?"ללא ציוד":"הוחזר ציוד"}</span><small>${fmtDate(iso(new Date(t.returnedAt)))} ${hhmm(t.returnedAt)} · ${t.noEquip?"סימן: ":"החזיר: "}${esc(fullName(users.get(t.returnedBy))||"לא ידוע")}${t.returnMissing&&t.returnMissing.length?" · חסר: "+esc(t.returnMissing.join(", ")):""}</small></div>`;
-  return wentOut(o)?`<div class="c-sub" style="text-align:center">איסוף הציוד: במסך "איסוף ציוד"</div>`:"";
+  if(!wentOut(o))return "";
+  return `<div class="c-sub" style="text-align:center">איסוף הציוד: במסך "איסוף ציוד"</div>${isStaff()&&!isCancelled(o)?`<div style="display:flex;gap:8px;justify-content:center;margin-top:6px"><button class="btn sm" type="button" data-sret="yes">הוחזר ציוד</button><button class="btn sm" type="button" data-sret="no">ללא ציוד</button></div>`:""}`;
 }
 async function markNoEquip(o){
   const t0=trk(o.id);if(!canAct(o)&&!(isDriver()&&!isPickO(o))||!wentOut(o)||t0.returnedAt)return;
@@ -1602,20 +1609,40 @@ async function doStep(o,k){
     /* תחילת העמסה: מופיעים כפתורי ההעמסה (מאפים, מטבח, חד פעמי, מגשים). "הועמס" נרשם כשכולם סומנו */
     const t=trk(o.id);
     if(t.loadAt)return;
-    if(!t.loadStartAt){await updTrack(o.id,()=>({loadStartAt:now}));if(!isPickO(o))notify(`הנהג ${fullName(me)} התחיל להעמיס הזמנה מספר ${o.num}`,{orderId:o.id})}
+    if(!t.loadStartAt){await updTrack(o.id,()=>({loadStartAt:now}));if(!isPickO(o))notify(`${isDriver()?"הנהג ":""}${fullName(me)} התחיל להעמיס הזמנה מספר ${o.num}`,{orderId:o.id})}
   }else if(k==="left"){
-    if(!trk(o.id).loadAt){toast("קודם לסמן את כל כפתורי ההעמסה",true);return}
-    await updTrack(o.id,()=>({leftAt:now,leftDriverId:me.id,eta:null}));
-    custMsgDlg(o,true);
+    const stf=isStaff(),drvU=users.get(o.assigneeId);
+    if(!trk(o.id).loadAt){
+      if(!isStaff()){toast("קודם לסמן את כל כפתורי ההעמסה",true);return}
+      if(!(await confirmDlg("ההעמסה עוד לא סומנה. לדלג ולסמן שהזמנה מספר "+o.num+" הועמסה ויצאה לדרך?",{ok:"דלג וסמן יצא",cancel:"ביטול"})))return;
+      await skipLoad(o);
+    }
+    await updTrack(o.id,()=>({leftAt:now,leftDriverId:stf?(o.assigneeId||me.id):me.id,eta:null}));
+    if(!stf)custMsgDlg(o,true);
+    const who=stf?(drvU?"הנהג "+fullName(drvU):"ההזמנה"):"הנהג "+fullName(me),by=stf?` (סימן: ${fullName(me)})`:"";
     etaRefresh(o.assigneeId||me.id,o.date,o.id).then(m=>{const eta=m[o.id]||Object.assign(etaCalc(o,now),{src:"city"});
-      notify(`הנהג ${fullName(me)} יצא לדרך עם הזמנה מספר ${o.num}. הגעה משוערת בסביבות ${eta.time} (עוד כ-${eta.mins} דקות${eta.stops>1?", עצירה "+eta.stops+" בקו":""})`,{orderId:o.id});
+      notify(`${who} יצא לדרך עם הזמנה מספר ${o.num}${by}. הגעה משוערת בסביבות ${eta.time} (עוד כ-${eta.mins} דקות${eta.stops>1?", עצירה "+eta.stops+" בקו":""})`,{orderId:o.id});
       if(detailId===o.id)drawDetail()});
   }else if(k==="arrived"){
+    const stf=isStaff(),t0=trk(o.id),drvU=users.get(o.assigneeId);
+    if(stf&&!t0.leftAt){
+      if(!(await confirmDlg("ההזמנה עוד לא סומנה כיצאה לדרך. לדלג ולסמן שהזמנה מספר "+o.num+(t0.loadAt?"":" הועמסה,")+" יצאה והגיעה ליעד?",{ok:"דלג וסמן הגיע",cancel:"ביטול"})))return;
+      if(!t0.loadAt)await skipLoad(o);
+      await updTrack(o.id,()=>({leftAt:now,leftDriverId:o.assigneeId||me.id,eta:null}));
+    }
     await updTrack(o.id,()=>Object.assign({arrivedAt:now},NEQ(o)));if(noEquipO(o))afterProgress(o);
-    etaRefresh(o.assigneeId||me.id,o.date,null);notify(`הנהג ${fullName(me)} הגיע ליעד של הזמנה מספר ${o.num}`,{orderId:o.id});
+    etaRefresh(o.assigneeId||me.id,o.date,null);notify(stf?`${fullName(me)} סימן ש${drvU?"הנהג "+fullName(drvU)+" הגיע":"ההזמנה הגיעה"} ליעד של הזמנה מספר ${o.num}`:`הנהג ${fullName(me)} הגיע ליעד של הזמנה מספר ${o.num}`,{orderId:o.id});
   }else if(k==="paid"){payDlg(o);return}
   else if(k==="returned"){await returnEquip(o);return}
   if(detailId===o.id)drawDetail();
+}
+/* דילוג על ההעמסה (משרד ואדמין): נרשם "הועמס" בלי לסמן את כפתורי ההעמסה. נשמר מי דילג ומתי */
+async function skipLoad(o){
+  if(!isStaff())return;
+  const at=Date.now();
+  await updTrack(o.id,c=>c.loadAt?null:Object.assign({loadStartAt:c.loadStartAt||at,loadAt:at,loadSkip:{by:me.id,at}},c.loadMiss&&c.loadMiss.length&&!c.loadMissOk?{loadMissOk:{by:me.id,at}}:{},isPickO(o)?Object.assign({leftAt:at,leftDriverId:me.id},NEQ(o)):{}));
+  notify(`${fullName(me)} סימן שהזמנה מספר ${o.num} הועמסה${isPickO(o)?" ללקוח":""} (דילוג על כפתורי ההעמסה)`,{orderId:o.id,userIds:o.assigneeId&&o.assigneeId!==me.id?[o.assigneeId]:[]});
+  if(isPickO(o)&&noEquipO(o))afterProgress(o);
 }
 async function returnEquip(o){
   const r=await retDlg(o);if(!r)return;
@@ -2144,7 +2171,7 @@ function checkPrep(){
 }
 setInterval(checkPrep,30000);setTimeout(checkPrep,4000);
 
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-rstg]");if(!b||!isAdmin())return;e.stopPropagation();const o=orders.get(b.dataset.rstg);if(!o)return;if(await confirmDlg("שלבי ההזמנה יאופסו: הכנה, מוכן, ירד למשלוח, העמסה, יציאה והגעה. תשלומים ואיסוף ציוד לא ישתנו. האם לאשר?",{ok:"אפס שלבים",cancel:"ביטול",danger:true}))await updTrack(o.id,()=>({prepStartAt:null,readyAt:null,downAt:null,loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,leftAt:null,leftDriverId:null,arrivedAt:null,eta:null}))});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-rstg]");if(!b||!isStaff())return;e.stopPropagation();const o=orders.get(b.dataset.rstg);if(!o)return;if(await confirmDlg("שלבי ההזמנה יאופסו: הכנה, מוכן, ירד למשלוח, העמסה, יציאה והגעה. תשלומים ואיסוף ציוד לא ישתנו. האם לאשר?",{ok:"אפס שלבים",cancel:"ביטול",danger:true})){await updTrack(o.id,()=>({prepStartAt:null,readyAt:null,downAt:null,loadStartAt:null,loadAt:null,loadChecks:null,loadMissing:null,loadMiss:null,loadMissOk:null,loadSkip:null,leftAt:null,leftDriverId:null,arrivedAt:null,eta:null}));askedClose.delete(o.id);notify(`${fullName(me)} איפס את שלבי ההזמנה מספר ${o.num}`,{orderId:o.id,userIds:o.assigneeId&&o.assigneeId!==me.id?[o.assigneeId]:[]})}});
 /* ============ kitchen ============ */
 /* שלב 6: מסכי מטבח. "היום" לפי שעת ירידה עם רשימות ההכנה, ו"הזמנות עתידיות" לפי יום ולפי שבוע.
    הזמנה שממתינה לאישור לא מופיעה ב"היום" ובסיכום, רק בהזמנות העתידיות, מסומנת כלא מאושרת (לפי האפיון).
