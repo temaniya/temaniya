@@ -1839,8 +1839,7 @@ function renderRoutes(){
   const date=routeDate;
   const lastDate=id=>{let m="";for(const o of orders.values())if(!isCancelled(o)&&o.assigneeId===id&&o.date&&o.date<date&&o.date>m)m=o.date;return m};
   const drvs=isDriver()?[me]:drivers().map(d=>({d,n:routeFor(d.id,date).length,last:lastDate(d.id)})).sort((a,b)=>(b.n>0)-(a.n>0)||(a.n>0?0:(a.last<b.last?1:a.last>b.last?-1:0))).map(x=>x.d);
-  let h=`<div class="bar" style="justify-content:center"><div class="field rdf"><label for="rd">תאריך</label>${dateField("rd",date)}</div></div>
-  <div class="notice" style="font-weight:500">סדר ברירת המחדל: לפי שעת תחילת האספקה, ובאותה שעה לפי הקרבה למסעדה (רעננה, החרושת 2). אפשר לשנות בחצים. זמני ההגעה הם הערכה לפי העיר ולא נתוני תנועה, וכוללים זמן פריקה של כ-20 דקות בכל משלוח (טווח 15-25).</div>`;
+  let h=`<div class="bar" style="justify-content:center;align-items:flex-end"><div class="field rdf"><label for="rd">תאריך</label>${dateField("rd",date)}</div><button type="button" class="btn" id="rhelp" aria-label="הסבר על סדר המסלול" style="min-width:44px;min-height:44px;border-radius:50%;padding:0;font-weight:800;font-size:20px">?</button></div>`;
   if(isStaff()){
     const un=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&!isClosed(o)&&o.date===date&&!o.assigneeId).sort(defSort);
     h+=`<div class="sec"><h3 style="font-size:16px;margin:0;color:var(--ink)">משלוחים שעוד לא שובצו לקו · ${un.length}</h3>
@@ -1861,6 +1860,7 @@ function renderRoutes(){
   if(isDriver()&&!drvs.some(d=>routeFor(d.id,date).length))h+=`<div class="empty">אין לך משלוחים בתאריך הזה</div>`;
   $("app").innerHTML=h;
   $("rd").onchange=e=>{routeDate=e.target.value||todayS();render()};
+  $("rhelp").onclick=()=>openModal(`${xBtn}<h2 style="margin:0 0 10px">סדר המסלול</h2><p style="line-height:1.6;margin:0">סדר ברירת המחדל: לפי שעת תחילת האספקה, ובאותה שעה לפי הקרבה למסעדה (רעננה, החרושת 2). אפשר לשנות בחצים. זמני ההגעה הם הערכה לפי העיר ולא נתוני תנועה, וכוללים זמן פריקה של כ-20 דקות בכל משלוח (טווח 15-25).</p><div class="mfoot"><button class="btn pri" type="button" data-cancel>סגירה</button></div>`,m=>m.querySelectorAll("[data-x],[data-cancel]").forEach(x=>x.onclick=closeModal));
 }
 /* שם לקו (משרד ואדמין) */
 function renameLine(did,date){
