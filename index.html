@@ -12,6 +12,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .wrap{max-width:1100px;margin:0 auto}
+/* מחשב (מסך רחב): כל רוחב המסך, 5 הזמנות בשורה, מלל גדול בקווי החלוקה, כפתורי הגדלה/הקטנה ומסך מלא בכותרת */
+.deskz{display:none;gap:6px;align-items:center}
+@media (min-width:1024px){.wrap,.hrow,nav{max-width:none}.grid.g5{grid-template-columns:repeat(5,minmax(0,1fr))}#app.rt{zoom:1.3}.deskz{display:inline-flex}.deskz .ib{width:auto;min-width:42px;padding:0 8px;font-weight:800}}
 header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);margin:0 -14px;padding:8px 14px}
 .hrow{display:flex;gap:10px;align-items:center;max-width:1100px;margin:0 auto}
 h1{font-size:18px;font-weight:800;margin:0}.sp{flex:1}
@@ -190,7 +193,7 @@ h1{min-width:0}.ttl{overflow:hidden;text-overflow:ellipsis}@media (max-width:600
 .fsg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
 <div class="wrap">
-  <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="logo.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover"><span class="ttl">התימניה · משלוחים</span></h1><span class="sp"></span><button class="ib" type="button" id="searchBtn" aria-label="חיפוש הזמנה" title="חיפוש הזמנה (Ctrl+K)" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
+  <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="logo.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover"><span class="ttl">התימניה · משלוחים</span></h1><span class="sp"></span><span class="deskz noprint"><button class="ib" type="button" data-fsstep="-1" aria-label="הקטנת התצוגה" title="הקטנה">א−</button><button class="ib" type="button" data-fsstep="1" aria-label="הגדלת התצוגה" title="הגדלה">א+</button><button class="ib" type="button" id="fullBtn" aria-label="מסך מלא" title="מסך מלא">⛶</button></span><button class="ib" type="button" id="searchBtn" aria-label="חיפוש הזמנה" title="חיפוש הזמנה (Ctrl+K)" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
   <main id="app"></main>
 </div>
 <div id="modal"></div><div id="toast" class="toast" hidden></div><div id="netbar" class="netbar" role="status" hidden></div>
@@ -312,6 +315,8 @@ try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{ls(
 const FS=[["xs","קטן מאוד",.8],["s","קטן",.9],["","רגיל",1],["l","גדול",1.15],["xl","גדול מאוד",1.3]];
 function applyFs(){const v=ls("fs")||"",r=document.documentElement;if(v&&FS.some(f=>f[0]===v))r.dataset.fs=v;else delete r.dataset.fs}
 function fsPicker(){const v=document.documentElement.dataset.fs||"";return `<div class="fsl">גודל טקסט וכפתורים</div><div class="fsg" role="group" aria-label="גודל טקסט וכפתורים">${FS.map(([k,l,z])=>`<button type="button" data-fsset="${k}" aria-pressed="${v===k}"><b style="font-size:${Math.round(18*z)}px">א</b><small>${l}</small></button>`).join("")}</div>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-fsstep]");if(!b)return;const cur=document.documentElement.dataset.fs||"",i=Math.max(0,FS.findIndex(f=>f[0]===cur)),n=Math.min(FS.length-1,Math.max(0,i+(+b.dataset.fsstep)));ls("fs",FS[n][0]);applyFs();toast("גודל תצוגה: "+FS[n][1])});
+document.addEventListener("click",e=>{if(!e.target.closest("#fullBtn"))return;const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f)Promise.resolve(f.call(el)).catch(()=>toast("הדפדפן לא מאפשר מסך מלא",true));else toast("הדפדפן לא מאפשר מסך מלא",true)}});
 applyFs();document.addEventListener("click",e=>{const b=e.target.closest("[data-fsset]");if(!b)return;const k=b.dataset.fsset;ls("fs",k);applyFs();document.querySelectorAll("[data-fsset]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.fsset===k)))});
 const initials=u=>((u.first||"?")[0]||"")+((u.last||"")[0]||"");
 
@@ -632,7 +637,7 @@ function relevantNotifs(){
 const seenKey=()=>"seen_"+(me&&me.id);
 const unreadCount=()=>{const s=+ls(seenKey())||0;return relevantNotifs().filter(n=>n.at>s).length};
 function render(){
-  $("app").classList.remove("bk");
+  $("app").classList.remove("bk","rt");
   const m=$("me"),nav=$("nav"),app=$("app");
   {const sbt=$("searchBtn");if(sbt)sbt.hidden=!(!dbError&&!needLogin&&ready()&&!blocked&&me)}
   if(dbError){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="notice">${esc(dbError)}</div>`;return}
@@ -917,7 +922,7 @@ function cubesHtml(list,opt){
   if(!list.length)return `<div class="empty">אין הזמנות בסינון הזה</div>`;
   let h="",cur=null;
   for(const o of list){
-    if(o.date!==cur){if(cur!==null)h+="</div>";cur=o.date;h+=`<div class="dayh">${esc(dayName(o.date))} ${fmtDate(o.date)}</div><div class="grid">`}
+    if(o.date!==cur){if(cur!==null)h+="</div>";cur=o.date;h+=`<div class="dayh">${esc(dayName(o.date))} ${fmtDate(o.date)}</div><div class="grid g5">`}
     h+=cube(o,opt);
   }
   return h+"</div>";
@@ -1859,6 +1864,7 @@ function renderRoutes(){
   }
   if(isDriver()&&!drvs.some(d=>routeFor(d.id,date).length))h+=`<div class="empty">אין לך משלוחים בתאריך הזה</div>`;
   $("app").innerHTML=h;
+  $("app").classList.add("rt");
   $("rd").onchange=e=>{routeDate=e.target.value||todayS();render()};
   $("rhelp").onclick=()=>openModal(`${xBtn}<h2 style="margin:0 0 10px">סדר המסלול</h2><p style="line-height:1.6;margin:0">סדר ברירת המחדל: לפי שעת תחילת האספקה, ובאותה שעה לפי הקרבה למסעדה (רעננה, החרושת 2). אפשר לשנות בחצים. זמני ההגעה הם הערכה לפי העיר ולא נתוני תנועה, וכוללים זמן פריקה של כ-20 דקות בכל משלוח (טווח 15-25).</p><div class="mfoot"><button class="btn pri" type="button" data-cancel>סגירה</button></div>`,m=>m.querySelectorAll("[data-x],[data-cancel]").forEach(x=>x.onclick=closeModal));
 }
