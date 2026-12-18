@@ -176,7 +176,7 @@ input,select,textarea{font-size:16px}
   .bar{gap:6px}
   .tbl{font-size:13px}
 }
-.acw{position:relative}.acl{position:absolute;inset-inline:0;top:100%;z-index:60;margin-top:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:300px;overflow:auto}
+.acw{position:relative}.acl{position:absolute;inset-inline:0;top:100%;z-index:60;margin-top:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:300px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .aci{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:6px 12px;cursor:pointer;font-size:16px;text-align:start}.aci+.aci{border-top:1px solid var(--line)}.aci small{color:var(--muted);font-size:13px;flex:none}.aci.on,.aci:hover{background:var(--accent-soft)}
 .fhint{font-size:13px;margin-top:4px;color:var(--warn);font-weight:600}.fhint.bad{color:var(--bad)}.fhint.ok{color:var(--ok)}
 .cust{border:1px solid var(--line);background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin:0 0 10px}.cust .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cust .btn{white-space:normal;text-align:start;min-height:38px}
@@ -820,6 +820,8 @@ function rankOpts(opts,q,max=8){
     r.push([s,o.prio,n.length,o])}
   return r.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).slice(0,max).map(x=>x[3]);
 }
+/* לחיצה מחוץ לשדה סוגרת רשימת הצעות פתוחה */
+document.addEventListener("pointerdown",e=>{document.querySelectorAll(".acl:not([hidden])").forEach(l=>{if(l._acClose&&!l.parentNode.contains(e.target))l._acClose()})},true);
 /* רכיב הצעות מתחת לשדה. מקבל פונקציה שמחזירה את האפשרויות (או Promise) */
 function attachAC(inp,getOpts,onPick){
   if(!inp)return;
@@ -833,13 +835,17 @@ function attachAC(inp,getOpts,onPick){
   const pick=i=>{const o=items[i];if(!o)return;inp.value=o.v;close();picking=true;try{inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}))}finally{picking=false}if(onPick)onPick(o.v)};
   inp.addEventListener("input",()=>{if(!picking)refresh()});
   inp.addEventListener("focus",refresh);
-  inp.addEventListener("blur",()=>setTimeout(close,150));
+  /* באייפון "סיום" במקלדת מוריד את הפוקוס: הרשימה נשארת פתוחה עד בחירה, לחיצה מחוץ לשדה או מעבר לשדה אחר */
+  inp.addEventListener("blur",()=>setTimeout(()=>{const a=document.activeElement;if(a&&a!==document.body&&a!==inp&&!field.contains(a))close()},150));
+  list._acClose=close;
   inp.addEventListener("keydown",e=>{if(list.hidden)return;
     if(e.key==="ArrowDown"){e.preventDefault();hi=Math.min(items.length-1,hi+1);paint()}
     else if(e.key==="ArrowUp"){e.preventDefault();hi=Math.max(-1,hi-1);paint()}
-    else if(e.key==="Enter"&&hi>=0){e.preventDefault();pick(hi)}
+    else if(e.key==="Enter"){e.preventDefault();if(hi>=0)pick(hi);else inp.blur()}
     else if(e.key==="Escape"){e.stopPropagation();close()}});
-  list.addEventListener("pointerdown",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();pick(+d.dataset.i)}});
+  /* בחירה בלחיצה (click) ולא בנגיעה, כדי שאפשר יהיה לגלול את הרשימה באצבע בלי שתיבחר עיר או שהרשימה תיסגר */
+  list.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")e.preventDefault()});
+  list.addEventListener("click",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();pick(+d.dataset.i)}});
   return {refresh,close};
 }
 /* מחבר השלמה לשדות עיר ורחוב של טופס. העיר נבחרת קודם, הרחובות לפי העיר */
