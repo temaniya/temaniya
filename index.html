@@ -417,7 +417,8 @@ const rollsJoin=o=>{const p=+((o.pastry||{})["לחמנייה"])||0,b=+((o.breads
 const pastryTotal=o=>pastryLines(o).reduce((a,l)=>a+l.cost,0);
 function readPastry(){const r={};document.querySelectorAll("[data-pq]").forEach(i=>{if(+i.value>0)r[i.dataset.pq]=+i.value});return r}
 const PICK_HOURS=Array.from({length:14},(_,i)=>pad(7+i)+":00");
-/* טופס ההזמנה (16/12): כפתור משלוח או איסוף עצמי, ואחריו בחירת אריזה. קלקר (או צידנית למרק) = יוצא ציוד שחוזר, קרטון = לא */
+/* טופס ההזמנה (16/12): כפתור משלוח או איסוף עצמי, ואחריו בחירת אריזה. קלקר (או צידנית למרק) = יוצא ציוד שחוזר, קרטון = לא
+   18/12 לבקשת יחיאל: "צידנית למרק" לא מוצגת יותר בטופס, רק בהזמנה ישנה שכבר נבחרה בה. כמות הצידניות בציוד נשארת לפי הטבלה (1 ל־60 מנות) */
 const delOf=()=>{const r=document.querySelector('input[name="f_del"]:checked');return r?r.value:""};
 const isPick=()=>delOf()==="p";
 const PACK_FORM=["חם בקלקר","חם בקרטונים","קר בקרטונים","צידנית למרק"],packRet=p=>p==="חם בקלקר"||p==="צידנית למרק";
@@ -1065,7 +1066,7 @@ function openOrderForm(id){
     <div class="field"><label for="f_eventType">סוג האירוע</label><select id="f_eventType"><option value=""></option>${EVENTS.map(x=>`<option${x===(EVENTS.includes(o.eventType)?o.eventType:(o.eventType?"אחר":""))?" selected":""}>${x}</option>`).join("")}</select></div><div class="field" id="evOtherF" hidden><label for="f_evOther">פרט סוג אירוע</label><input id="f_evOther" value="${esc(o.eventType&&!EVENTS.includes(o.eventType)?o.eventType:"")}"></div>
     <div class="field"><label for="f_type">סוג הזמנה</label><select id="f_type">${OTYPES.map(x=>`<option${x===o.type?" selected":""}>${x}</option>`).join("")}</select></div>
     <div class="field"><label for="f_qty">מספר מנות</label><input id="f_qty" type="number" min="1" inputmode="numeric" value="${esc(o.qty)}" required></div>
-    <div class="field full" id="packF"><label>אריזה (חובה)</label><div class="pk" style="margin-top:0" role="radiogroup" aria-label="אריזה">${PACK_FORM.map(p=>`<label ${p==="צידנית למרק"?'id="packCool"':""} style="color:${packCol(p)};border-color:${packCol(p)}"><input type="radio" name="f_pack" value="${esc(p)}" ${o.packaging===p?"checked":""}>${packIcon(p)}${esc(p)}</label>`).join("")}</div><div class="fhint" id="packHint"></div></div>
+    <div class="field full" id="packF"><label>אריזה (חובה)</label><div class="pk" style="margin-top:0" role="radiogroup" aria-label="אריזה">${PACK_FORM.filter(p=>p!=="צידנית למרק"||o.packaging===p).map(p=>`<label ${p==="צידנית למרק"?'id="packCool"':""} style="color:${packCol(p)};border-color:${packCol(p)}"><input type="radio" name="f_pack" value="${esc(p)}" ${o.packaging===p?"checked":""}>${packIcon(p)}${esc(p)}</label>`).join("")}</div><div class="fhint" id="packHint"></div></div>
     <div class="field" id="riceF" hidden><label for="f_rice">אורז לבן</label><select id="f_rice">${["ללא","אורז לבן"].map(x=>`<option${x===(o.rice||"ללא")?" selected":""}>${x}</option>`).join("")}</select></div>
     <div class="field" id="priceF" hidden><label for="f_price">מחיר (₪)</label><input id="f_price" type="number" min="0" value="${esc(o.price)}"></div>
     <div class="field" id="feeF"><label for="f_fee">מחיר משלוח (₪)</label><input id="f_fee" type="number" min="0" value="${esc(o.feeManual)}"></div>
@@ -1145,7 +1146,7 @@ function openOrderForm(id){
       {const w=(document.querySelector('input[name="f_wareR"]:checked')||{}).value||"",el=$("mc_ware");el.textContent=w||(formPv>=PV?"חובה לבחור":"");el.style.color=w?"":"var(--bad)";
         const n=[...document.querySelectorAll("[data-dq]")].filter(i=>+i.value>0).length;$("mc_drinks").textContent=n?"נבחרו "+n:""}$("riceF").hidden=!["מרק עוף","מרק בשר"].includes($("f_type").value);
       {const dl=delOf(),soup=SOUPS.includes($("f_type").value),cool=document.querySelector('#packCool input');
-        $("packCool").hidden=!soup;if(!soup&&cool&&cool.checked)cool.checked=false;
+        if($("packCool")){$("packCool").hidden=!soup;if(!soup&&cool&&cool.checked)cool.checked=false}
         const pk=(document.querySelector('input[name="f_pack"]:checked')||{}).value||"";
         $("packHint").textContent=!pk?"בחר אריזה":packRet(pk)?"יוצא ציוד שחוזר. ההזמנה תחכה לאיסוף ציוד.":"לא יוצא ציוד שחוזר. ההזמנה נסגרת בתשלום מלא.";$("packHint").className="fhint"+(pk?"":" bad");
         {const lux=$("wareLux"),li=lux.querySelector("input"),meat=$("f_type").value==="מנות בשריות";lux.hidden=!meat;if(!meat&&li.checked)li.checked=false}
