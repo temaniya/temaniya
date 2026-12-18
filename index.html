@@ -1154,7 +1154,7 @@ function openOrderForm(id){
         if($("packCool")){$("packCool").hidden=!soup;if(!soup&&cool&&cool.checked)cool.checked=false}
         const pk=(document.querySelector('input[name="f_pack"]:checked')||{}).value||"";
         $("packHint").textContent=!pk?"בחר אריזה":packRet(pk)?"יוצא ציוד שחוזר. ההזמנה תחכה לאיסוף ציוד.":"לא יוצא ציוד שחוזר. ההזמנה נסגרת בתשלום מלא.";$("packHint").className="fhint"+(pk?"":" bad");
-        {const lux=$("wareLux"),li=lux.querySelector("input"),meat=$("f_type").value==="מנות בשריות";lux.hidden=!meat;if(!meat&&li.checked)li.checked=false}
+        /* חד"פ מהודר מוצג תמיד, לכל סוג הזמנה (יחיאל, 18/12) */
         }
       {const ty=$("f_type").value,soup=SOUPS.includes(ty),meat=ty==="מנות בשריות",q=+$("f_qty").value||0;
         $("breadF").hidden=!soup&&!meat;$("brRolls").hidden=!meat;if(soup)$("br_לחמניות").value="";
