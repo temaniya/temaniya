@@ -62,9 +62,11 @@ nav{display:flex;gap:6px;overflow-x:auto;max-width:1100px;margin:6px auto 0;padd
 .tbl td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:middle}
 .tbl tr.gone td{text-decoration:line-through;color:var(--muted)}
 .tw{overflow-x:auto}
-.ov{position:fixed;inset:0;background:rgba(60,40,20,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 12px 30px}
+.ov{position:fixed;inset:0;background:rgba(60,40,20,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch;padding:18px 12px 30px}
 html:has(.ov),html:has(.ov) body{overflow:hidden}
-.modal{background:var(--surface);border-radius:16px;padding:18px;padding-top:52px;width:min(560px,100%);position:relative;margin:auto}
+.modal{background:var(--surface);border-radius:16px;padding:18px;padding-top:52px;width:min(560px,100%);max-width:100%;min-width:0;position:relative;margin:auto}
+/* חלון פתוח: הרקע מאחוריו נעול ולא גולל (גם באייפון) */
+html.ovlock,html.ovlock body{overflow:hidden!important;overscroll-behavior:none}
 .modal h2{margin:0 0 12px;font-size:19px}
 .x{position:absolute;top:10px;left:10px;width:36px;height:36px;border:none;background:var(--accent-soft);border-radius:50%;font-size:18px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}
@@ -577,6 +579,15 @@ const ordLbl=o=>"הזמנה "+o.num;
 
 /* ============ modals ============ */
 function closeModal(){$("modal").innerHTML=""}
+/* כשיש חלון פתוח (כל .ov) נועלים את הרקע, ובאייפון גם חוסמים גרירה שלא גוללת כלום בתוך החלון, כדי שהחלון לא יזוז */
+(()=>{const H=document.documentElement;let on=false;
+  const upd=()=>{const has=!!document.querySelector(".ov");if(has!==on){on=has;H.classList.toggle("ovlock",has)}};
+  const start=()=>{new MutationObserver(upd).observe(document.body,{childList:true});const m=$("modal");if(m)new MutationObserver(upd).observe(m,{childList:true});upd()};
+  if(document.body&&$("modal"))start();else document.addEventListener("DOMContentLoaded",start);
+  const canScroll=(el,top)=>{for(let n=el;n&&n!==document.body;n=n.parentElement){const cs=getComputedStyle(n);if(/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+1)return true;if(/(auto|scroll)/.test(cs.overflowX)&&n.scrollWidth>n.clientWidth+1)return true;if(n===top)break}return false};
+  document.addEventListener("touchmove",e=>{if(!on||e.touches.length!==1)return;const ovs=document.querySelectorAll(".ov"),top=ovs[ovs.length-1];if(!top)return;
+    if(!top.contains(e.target)||!canScroll(e.target,top))e.preventDefault()},{passive:false});
+})();
 function openModal(html,mount){$("modal").dataset.did="";$("modal").innerHTML=`<div class="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;if(mount)mount($("modal"))}
 function confirmDlg(msg,{ok="אישור",cancel="ביטול",danger=false}={}){
   return new Promise(res=>{
@@ -1075,25 +1086,39 @@ function openOrderForm(id){
       if(!v||(!okP&&!final&&dl<10)){h.hidden=true;i0.removeAttribute("aria-invalid");return}
       h.hidden=false;h.className="fhint "+(okP?"ok":"bad");h.textContent=okP?"✓ מספר תקין":PHONE_ERR;if(okP)i0.removeAttribute("aria-invalid");else i0.setAttribute("aria-invalid","true")};
     /* לקוח קודם עם אותו טלפון ראשי: מציע למלא פרטים (רק בהזמנה חדשה) */
-    let custFor="";const custBox=$("custBox");
+    let custFor="",cfSel={},cfOrig={};const custBox=$("custBox");
     const showCust=()=>{if(id)return;const d=ilPhone(phones[0]);if(!d){custFor="";custBox.hidden=true;return}if(d===custFor)return;custFor=d;
       const c=customerByPhone(d);if(!c){custBox.hidden=true;return}
-      const B=(k,i,l)=>`<button class="btn sm" type="button" data-cf="${k}|${i}">${esc(l)}</button>`;
+      const B=(k,i,l)=>`<button class="btn sm" type="button" data-cf="${k}|${i}" data-l="${esc(l)}" aria-pressed="false">${esc(l)}</button>`;cfSel={};cfOrig={};
       custBox.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><b>לקוח קיים: ${c.hits.length===1?"הזמנה קודמת אחת":c.hits.length+" הזמנות קודמות"}, האחרונה #${esc(c.last.num)} מ־${esc(fmtDate(c.last.date))}. מה למלא?</b><button class="ib" type="button" data-cfx aria-label="סגירה" style="width:32px;height:32px;font-size:14px;flex:none">✕</button></div>
         ${c.names.length?`<div class="row">${c.names.map((n,i)=>B("name",i,"שם: "+n.l)).join("")}</div>`:""}
         ${c.sec.length?`<div class="row">${c.sec.map((n,i)=>B("sec",i,"טלפון משני: "+n)).join("")}</div>`:""}
         ${c.addrs.length?`<div class="row">${c.addrs.map((a,i)=>B("addr",i,"כתובת: "+a.l)).join("")}</div>`:""}
-        ${(c.invs||[]).length?`<div class="row">${c.invs.map((a,i)=>B("inv",i,"חשבונית: "+a.l)).join("")}</div>`:""}`;
+        ${(c.invs||[]).length?`<div class="row">${c.invs.map((a,i)=>B("inv",i,"חשבונית: "+a.l)).join("")}</div>`:""}
+        <div class="c-sub" style="font-size:13px;margin-top:6px">בחירה אחרת באותה שורה מחליפה את הקודמת. לחיצה שוב על בחירה מבטלת אותה.</div><button class="btn sm" type="button" data-cfclr hidden style="margin-top:6px">↺ ביטול כל המילוי</button>`;
       custBox.hidden=false;custBox.dataset.d=d;showCust.c=c};
-    custBox.onclick=e=>{if(e.target.closest("[data-cfx]")){custBox.hidden=true;return}const b=e.target.closest("[data-cf]");const c=showCust.c;if(!b||!c)return;const [k,i]=b.dataset.cf.split("|");
+    /* כל שורה (שם, טלפון משני, כתובת, חשבונית) היא בחירה אחת: בחירה אחרת מחליפה את הקודמת,
+       לחיצה שוב על הבחירה מבטלת אותה ומחזירה את מה שהיה בשדות לפני המילוי */
+    const CF_IDS={name:["f_first","f_last"],inv:["f_invName","f_invDetails"],addr:["f_city","f_street","f_houseNo","f_building","f_bOther","f_floor","f_apt","f_elevator","f_stairs"]};
+    const cfSnap=k=>{if(k==="sec")return{ph:phones[1]||""};const r={};CF_IDS[k].forEach(i=>{r[i]=$(i).value});if(k==="addr")r.del=delOf();return r};
+    const cfBack=(k,r)=>{if(k==="sec"){phones[1]=r.ph;drawPhones();return}CF_IDS[k].forEach(i=>{$(i).value=r[i]});if(k==="addr"&&r.del){const x=document.querySelector(`input[name="f_del"][value="${r.del}"]`);if(x)x.checked=true}};
+    const cfFill=(c,k,i)=>{
       if(k==="name"){const n=c.names[+i];$("f_first").value=n.first;$("f_last").value=n.last}
       if(k==="sec"){phones[1]=c.sec[+i];drawPhones()}
       if(k==="inv"){const a=c.invs[+i];$("f_invName").value=a.name;if(a.details)$("f_invDetails").value=a.details}
       if(k==="addr"){const a=c.addrs[+i];if(isPick()){const dm=document.querySelector('input[name="f_del"][value="d"]');if(dm)dm.checked=true}
         $("f_city").value=a.city;$("f_street").value=a.street;$("f_houseNo").value=a.houseNo;
         const bs=BUILD.includes(a.building)||!a.building?a.building:"אחר";$("f_building").value=bs;$("f_bOther").value=bs==="אחר"?a.building:"";
-        $("f_floor").value=a.floor;$("f_apt").value=a.apt;$("f_elevator").value=a.elevator;$("f_stairs").value=a.stairs}
-      b.disabled=true;b.textContent="✓ "+b.textContent;dirty=true;sync();$("f_city").dispatchEvent(new Event("change"))};
+        $("f_floor").value=a.floor;$("f_apt").value=a.apt;$("f_elevator").value=a.elevator;$("f_stairs").value=a.stairs}};
+    const cfMark=()=>{custBox.querySelectorAll("[data-cf]").forEach(x=>{const [k,i]=x.dataset.cf.split("|"),on=cfSel[k]===i;x.setAttribute("aria-pressed",on?"true":"false");x.classList.toggle("pri",on);x.textContent=(on?"✓ ":"")+x.dataset.l});
+      const clr=custBox.querySelector("[data-cfclr]");if(clr)clr.hidden=!Object.keys(cfSel).length};
+    const cfDone=()=>{cfMark();dirty=true;sync();$("f_city").dispatchEvent(new Event("change"))};
+    custBox.onclick=e=>{if(e.target.closest("[data-cfx]")){custBox.hidden=true;return}
+      if(e.target.closest("[data-cfclr]")){Object.keys(cfSel).forEach(k=>cfBack(k,cfOrig[k]));cfSel={};cfOrig={};cfDone();return}
+      const b=e.target.closest("[data-cf]");const c=showCust.c;if(!b||!c)return;const [k,i]=b.dataset.cf.split("|");
+      if(cfSel[k]===i){cfBack(k,cfOrig[k]);delete cfSel[k];delete cfOrig[k]}
+      else{if(cfSel[k]==null)cfOrig[k]=cfSnap(k);else cfBack(k,cfOrig[k]);cfFill(c,k,i);cfSel[k]=i}
+      cfDone()};
     drawPhones();
     phWrap.oninput=e=>{if(e.target.dataset.ph!=null){const i=+e.target.dataset.ph;phones[i]=e.target.value;if(i===0){checkPh0(false);showCust()}}};
     phWrap.addEventListener("focusout",e=>{if(e.target.dataset.ph!=null){const i=+e.target.dataset.ph,d=ilPhone(e.target.value);phones[i]=d?fmtPhone(d):fmtPhone(e.target.value);e.target.value=phones[i];if(i===0){checkPh0(true);showCust()}}});
