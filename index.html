@@ -240,6 +240,15 @@ const SOFT_DRINKS=["מים נביעות","קולה","זירו","ספרייט","�
 const drinkQ=m=>(m&&m.drinkQ)||{},drinkTxt=m=>Object.entries(drinkQ(m)).map(([n,q])=>n+" "+q).join(", ");
 /* שלב 5: הזמנה חדשה נשמרת עם pv:5 ומחושבת לפי התפריט. הזמנה ישנה נשארת עם המחירים שהיו, כדי שהסכום שלה לא ישתנה */
 const PV=5,pvOf=o=>+((o&&o.pv)||0);
+/* 19/12 (יחיאל): הזמנה חדשה נשמרת עם pv:6. מ־6 והלאה יש תוספת על לחם מעבר ליחידה אחת למנה. כל הבדיקות pv>=PV נשארות נכונות */
+const PV_NEW=6,BREAD_PV=6,BREAD_X={"פיתה תימנית":4,"סלוף":4,"לחוח":4,"לחמניות":3};
+/* במנות בשריות: יחידה אחת למנה כלולה (פיתה, סלוף, לחוח או לחמניות). מה שמעבר: 4 ₪ לפיתה, סלוף או לחוח, 3 ₪ ללחמנייה.
+   כשיש גם פיתות וגם לחמניות, היחידות הכלולות מכסות קודם את הפיתות, הסלוף והלחוח, והעודף נספר קודם על הלחמניות */
+function breadExtra(o){
+  const r={p:0,r:0,cost:0};if(pvOf(o)<BREAD_PV||o.type!=="מנות בשריות")return r;
+  const b=o.breads||{},q=Math.max(0,+o.qty||0),P=["פיתה תימנית","סלוף","לחוח"].reduce((a,k)=>a+Math.max(0,+b[k]||0),0),R=Math.max(0,+b["לחמניות"]||0);
+  const pin=Math.min(P,q),rin=Math.min(R,q-pin);r.p=P-pin;r.r=R-rin;r.cost=r.p*BREAD_X["פיתה תימנית"]+r.r*BREAD_X["לחמניות"];return r;
+}
 const SURCH5={"בקלה מטוגן":20,"פילה מושט מטוגן":20,"פילה מושט ברוטב מרוקאי":20,"דג נסיכה ברוטב מרוקאי":20,"סלמון בחרדל":22,"סלמון בפסטו":22,"סלמון עשבי תיבול":22,"סלמון ברוטב מרוקאי":22};
 const surchP=(n,pv)=>pv>=PV&&SURCH5[n]!=null?SURCH5[n]:(SURCH[n]?SURCH[n].price:0);
 /* סוג ההזמנה לפי האפיון. הזמנה ישנה בלי השדה נחשבת משלוח עם ציוד או איסוף עצמי, כמו היום */
@@ -274,6 +283,7 @@ function breakdown(o){
   if(WARE_SURCH[m.ware])L.push([m.ware+" "+(+o.qty||0)+" מנות × "+money(WARE_SURCH[m.ware]),WARE_SURCH[m.ware]*(+o.qty||0)]);
   if(m.drinks)L.push(["שתייה "+(+o.qty||0)+" מנות × "+money(DRINK_PRICE),DRINK_PRICE*(+o.qty||0)]);
   {const nw=wtrsOf(o).length;if(nw)L.push(["מלצרים "+nw+" × "+money(WAITER_PRICE),WAITER_PRICE*nw])}
+  {const bx=breadExtra(o);if(bx.p)L.push(["פיתות, סלוף ולחוח מעבר ליחידה למנה "+bx.p+" × "+money(BREAD_X["פיתה תימנית"]),bx.p*BREAD_X["פיתה תימנית"]]);if(bx.r)L.push(["לחמניות מעבר ליחידה למנה "+bx.r+" × "+money(BREAD_X["לחמניות"]),bx.r*BREAD_X["לחמניות"]])}
   pastryLines(o).forEach(l=>L.push([pn(l.it)+" "+l.q+" יח׳"+(l.it.dk?" (מבצע "+l.it.dk+" ב-"+money(l.it.dp)+")":" × "+money(l.it.p)),l.cost]));
   if(t.manual!=null)L.push(["התאמה ידנית למחיר כולל",t.manual-t.auto]);
   if(t.stairs)L.push(["מדרגות ללא מעלית, "+Math.abs(parseInt(o.floor,10))+" קומות × "+money(STAIR_FEE),t.stairs]);
@@ -439,6 +449,7 @@ function totals(o){
   if(mm.drinks)extras+=DRINK_PRICE*(+o.qty||0);
   extras+=pastryTotal(o);
   extras+=WAITER_PRICE*wtrsOf(o).length;
+  extras+=breadExtra(o).cost;
   const stairs=stairsFee(o);
   const auto=food+extras+stairs+(fee||0),manual=(o.totalManual!=null&&o.totalManual!==""&&!isNaN(+o.totalManual))?+o.totalManual:null;
   return {up,food,fee,extras,stairs,auto,manual,feeMissing:fee==null,total:manual!=null?manual:auto};
@@ -1088,7 +1099,7 @@ function openOrderForm(id){
     <div class="field full"><label for="f_notes">הערות להזמנה</label><textarea id="f_notes" rows="2">${esc(o.notes)}</textarea></div>
     <div class="field full"><label>צילום הזמנה</label><input type="file" id="f_photo" accept="image/*"><div id="pv">${o.photoUrl?`<img ${msrc(o.photoUrl)} style="max-height:90px;margin-top:6px;border-radius:8px" alt="">`:""}</div></div>
    </div><div class="mfoot"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-cancel>ביטול</button></div></form>`,m=>{
-    let photo=o.photoUrl||"",dirty=false;const formPv=id?pvOf(o):PV;
+    let photo=o.photoUrl||"",dirty=false;const formPv=id?pvOf(o):PV_NEW;
     let brTouched=!!(id&&Object.keys(br0).length),brAuto=false;
     const readBreads=()=>{const r={};document.querySelectorAll("[data-br]").forEach(i=>{if(+i.value>0)r[i.dataset.br]=Math.round(+i.value)});return r};
     const phWrap=$("phones");
@@ -1159,11 +1170,11 @@ function openOrderForm(id){
       {const ty=$("f_type").value,soup=SOUPS.includes(ty),meat=ty==="מנות בשריות",q=+$("f_qty").value||0;
         $("breadF").hidden=!soup&&!meat;$("brRolls").hidden=!meat;if(soup)$("br_לחמניות").value="";
         if(soup&&!brTouched){const a=autoSplit({qty:q});$("br_לחוח").value=q?a.l:"";$("br_פיתה תימנית").value=q?a.p:"";$("br_סלוף").value=q?a.s:"";brAuto=true}else if(!soup&&brAuto&&!brTouched){["לחוח","פיתה תימנית","סלוף"].forEach(b=>{$("br_"+b).value=""});brAuto=false}
-        const need=soup?Math.ceil(1.5*q):q,br=readBreads(),bs=Object.values(br).reduce((a,b)=>a+b,0),el=$("brSum"),bad=soup?bs<need:bs!==need;
-        const n10=Math.ceil(need/10)*10;$("brNeed").textContent=q?(soup?`1.5 למנה: ${need} יחידות${n10!==need?", מעוגל לעשרות "+n10:""} (בלי לחמניות)`:`1 למנה: ${need} יחידות`):"";
+        const need=soup?Math.ceil(1.5*q):q,br=readBreads(),bs=Object.values(br).reduce((a,b)=>a+b,0),el=$("brSum"),bad=bs<need;
+        const n10=Math.ceil(need/10)*10;$("brNeed").textContent=q?(soup?`1.5 למנה: ${need} יחידות${n10!==need?", מעוגל לעשרות "+n10:""} (בלי לחמניות)`:`1 למנה כלול: ${need} יחידות${formPv>=BREAD_PV?". מעבר לזה: פיתה, סלוף או לחוח +₪4 ליחידה, לחמניות +₪3 ליחידה":""}`):"";
         el.textContent=bs?`סה״כ ${bs} מתוך ${soup?n10:need}`:"";el.style.color=bs&&bad?"var(--bad)":""}
       const city=cityRowV($("f_city").value,formPv);$("feeF").hidden=!!city||isPick();
-      const d={pv:formPv,totalManual:$("f_tm").value,delivery:isPick()?"איסוף עצמי":"משלוח",pastry:readPastry(),menu:$("f_type").value==="מנות בשריות"?readMenu():null,type:$("f_type").value,qty:$("f_qty").value,price:$("f_price").value,city:$("f_city").value,building:$("f_building").value,floor:$("f_floor").value,elevator:$("f_elevator").value,stairs:$("f_stairs").value,feeManual:$("f_fee").value,waiters:wEdRead($("wtrF"))};
+      const d={pv:formPv,totalManual:$("f_tm").value,delivery:isPick()?"איסוף עצמי":"משלוח",pastry:readPastry(),menu:$("f_type").value==="מנות בשריות"?readMenu():null,breads:$("f_type").value==="מנות בשריות"?readBreads():null,type:$("f_type").value,qty:$("f_qty").value,price:$("f_price").value,city:$("f_city").value,building:$("f_building").value,floor:$("f_floor").value,elevator:$("f_elevator").value,stairs:$("f_stairs").value,feeManual:$("f_fee").value,waiters:wEdRead($("wtrF"))};
       const t=totals(d);
       $("calc").innerHTML=breakdownHtml(d)+(formPv>=PV&&SOUPS.includes(d.type)&&+d.qty>0&&+d.qty<20?`<div style="color:var(--bad);font-weight:700;margin-top:4px">בתפריט המרקים ההזמנה המינימלית היא 20 מנות</div>`:"");const _old=`מנות ${t.up!=null?money(t.food)+" ("+money(t.up)+" למנה)":money(t.food)} ${t.extras?" · תוספות "+money(t.extras):""} · משלוח ${t.fee==null?"דורש תמחור ידני":money(t.fee)}<br><b>סה"כ ${money(t.total)}</b>`;
     };
@@ -1217,7 +1228,7 @@ function openOrderForm(id){
           if(ch.length)notifyAll(`עודכנה ${ordLbl(upd)} (${rec.first} ${rec.last}) על ידי ${fullName(me)}. שינוי ב: ${ch.join(", ")}`,upd,pushTo([],[upd.assigneeId]));
         }else{
           const num=Math.max(0,...[...orders.values()].map(x=>+x.num||0))+1;
-          await db.collection("orders").doc().set(Object.assign(rec,{pv:PV,num,status:"active",stage:"kitchen",closeConfirm:true,assigneeId:"",vehicleId:"",createdAt:Date.now()}));wSync(rec.waiters||[]);
+          await db.collection("orders").doc().set(Object.assign(rec,{pv:PV_NEW,num,status:"active",stage:"kitchen",closeConfirm:true,assigneeId:"",vehicleId:"",createdAt:Date.now()}));wSync(rec.waiters||[]);
         }
         closeModal();toast("ההזמנה נשמרה");
       }catch(err){toast("השמירה נכשלה: "+((err&&err.message)||""),true)}
