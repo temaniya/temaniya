@@ -123,6 +123,7 @@ html:not([data-theme=dark]) .tbl,html:not([data-theme=dark]) .tbl td,html:not([d
 @page{size:A4;margin:12mm}
 @media print{header,.noprint,#toast{display:none!important}body{background:#fff!important;padding:0!important}#app.bk>*:not(.sheet){display:none!important}.sheet{border:0!important;padding:0!important}.sheet,.sheet *{color:#000!important}svg{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 #printArea{display:none}
+.cprev{max-height:65vh;overflow:auto;-webkit-overflow-scrolling:touch;margin:8px 0}.cprev .cart{border:1px solid #CDBFAE}
 @media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block!important}body.printing{padding:0!important}}
 .cart{background:#fff;color:#000;border:1px solid #CDBFAE;border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px;line-height:1.45;text-align:start}.cart *{color:#000}
 .cart h3{margin:10px 0 4px;font-size:16px;border-bottom:2px solid #000}.cart .ch{display:flex;justify-content:space-between;gap:8px;font-size:20px;flex-wrap:wrap}.cart .cn{font-weight:800;font-size:17px}
@@ -2529,13 +2530,36 @@ function cartSheet(o){
   const sec=(st,title)=>{const l=its.filter(i=>i.st===st);return l.length?`<h3>${title}</h3><table class="ptb">${l.map(row).join("")}</table>`:""};
   return `<section class="cart"><div class="ch"><b>#${esc(o.num)}</b><span>${esc(dayName(o.date))} ${fmtDate(o.date)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
    <div class="cn">${esc(o.first)} ${esc(o.last)} · ${esc(addrOf(o))}</div>
+   ${(o.phones||[]).filter(Boolean).length?`<div>טלפון: <span style="direction:ltr;display:inline-block">${esc((o.phones||[]).filter(Boolean).join(", "))}</span></div>`:""}
    <div>${drv?"נהג: "+esc(fullName(drv))+" · ":""}${d?"לרדת למסדרון עד "+hm(d.target)+" · אחרון "+hm(d.last):""}${kindOf(o)!=="equip"?" · "+esc(kindLbl(o)):""}</div>
    <h3>מהמטבח</h3><table class="ptb"><tr${ch.has("food")?' class="pchg"':""}><td>${box()}</td><td colspan="2">${foodLines(o).map(esc).join("<br>")}${whiteRice(o)?' <b class="rice">אורז לבן</b>':""}</td></tr>${its.filter(i=>i.st==="kitchen").map(row).join("")}</table>
    ${sec("bakery","מהמאפייה")}${sec("corridor","להוסיף במסדרון")}
    ${o.notes?`<h3>הערות</h3><div style="white-space:pre-wrap">${esc(o.notes)}</div>`:""}
    <div class="pfoot">הנהג מסמן כל פריט בבדיקה לפני יציאה${t.loadAt?" · הועמס "+hhmm(t.loadAt):""}</div></section>`;
 }
-function printCarts(list){if(!list.length){toast("אין הזמנות להדפסה",true);return}printHtml(list.map(cartSheet).join(""))}
+/* 19/12 (יחיאל): "דף עגלה" פותח קודם דף עם פירוט ההזמנה, ומשם מדפיסים. כך רואים את הדף גם בטלפון שבו חלון ההדפסה לא נפתח לבד */
+function cartText(o){
+  const its=prepItems(o),d=downTimes(o),drv=users.get(o.assigneeId),L=["דף עגלה #"+o.num+" · "+dayName(o.date)+" "+fmtDate(o.date)+" · "+(o.window||""),(o.first||"")+" "+(o.last||"")+" · "+addrOf(o)];
+  const ph=(o.phones||[]).filter(Boolean);if(ph.length)L.push("טלפון: "+ph.join(", "));
+  if(drv||d)L.push([drv?"נהג: "+fullName(drv):"",d?"לרדת למסדרון עד "+hm(d.target):""].filter(Boolean).join(" · "));
+  L.push("","מהמטבח:",...foodLines(o));
+  const sec=(st,t)=>{const l=its.filter(i=>i.st===st);if(l.length)L.push("",t+":",...l.map(i=>"☐ "+qtyTxt(i)+" "+i.label))};
+  sec("kitchen","ציוד מהמטבח");sec("bakery","מהמאפייה");sec("corridor","להוסיף במסדרון");
+  if(o.notes)L.push("","הערות: "+o.notes);
+  return L.join("\n");
+}
+function printCarts(list){
+  if(!list.length){toast("אין הזמנות להדפסה",true);return}
+  const html=list.map(cartSheet).join(""),one=list.length===1;
+  openModal(`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap"><h2 style="margin:0">דף עגלה${one?" · #"+esc(list[0].num):" ("+list.length+")"}</h2><button class="ib x" type="button" data-cancel aria-label="סגירה">✕</button></div>
+   <div class="cprev">${html}</div>
+   <div class="mfoot"><button class="btn pri" type="button" data-cpr>🖨 הדפסה</button>${navigator.share?`<button class="btn" type="button" data-cshare>📤 שיתוף</button>`:""}<button class="btn" type="button" data-cancel>סגירה</button></div>
+   ${navigator.share?`<div class="fhint">אם חלון ההדפסה לא נפתח בטלפון: "שיתוף" ואז "הדפסה".</div>`:""}`,m=>{
+    m.querySelectorAll("[data-cancel]").forEach(x=>x.onclick=closeModal);
+    m.querySelector("[data-cpr]").onclick=()=>printHtml(html);
+    const sh=m.querySelector("[data-cshare]");if(sh)sh.onclick=()=>{navigator.share({title:"דף עגלה",text:list.map(cartText).join("\n\n----------\n\n")}).catch(()=>{})};
+  });
+}
 function kitchenSummary(list,date){
   const byType={},eqT={},byHour=new Map();
   for(const o of list){byType[o.type]=(byType[o.type]||0)+(+o.qty||0);
