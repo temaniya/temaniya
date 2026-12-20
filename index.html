@@ -135,7 +135,7 @@ html:not([data-theme=dark]) .tbl,html:not([data-theme=dark]) .tbl td,html:not([d
 .osheet .otb .oc{text-align:center;vertical-align:top;padding-top:3px}.osheet .ocl{font-size:13px}.osheet .ocs{font-size:9px}.osheet .otb .op{background:#fff;border:1.5px solid}.osheet .otb .on{background:#fff;border:1.5px solid;border-inline:0;font-size:14px}.osheet .otb .oq{text-align:center;font-weight:700}
 .osheet .otb tfoot td{border:1px solid #bbb;height:36px;padding:4px 8px}.osheet .onotes{margin-top:10px;background:#fafafa;padding:6px 8px}.osheet .ontx{white-space:pre-wrap;font-size:12px;margin-top:2px}
 .osheet .a4ft{display:flex;font-size:10px;border-top:1px solid #eee;padding-top:4px;margin-top:6px}.osheet .a4ft span{flex:1;text-align:center}.osheet .a4ft span:last-child{text-align:left;padding-left:30px}
-@media print{body.printing #printArea .a4{box-shadow:none;page-break-after:always;break-after:page;margin:0}body.printing #printArea .a4:last-child{page-break-after:auto;break-after:auto}}
+@media print{html,body.printing{margin:0!important}body.printing #printArea .a4{box-shadow:none;page-break-after:always;break-after:page;margin:0;width:210mm;height:296mm}body.printing #printArea .a4:last-child{page-break-after:auto;break-after:auto}}
 .cprev{max-height:65vh;overflow:auto;-webkit-overflow-scrolling:touch;margin:8px 0}.cprev .cart{border:1px solid #CDBFAE}
 @media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block!important}body.printing{padding:0!important}}
 .cart{background:#fff;color:#000;border:1px solid #CDBFAE;border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px;line-height:1.45;text-align:start}.cart *{color:#000}
@@ -2706,7 +2706,7 @@ function orderSheet(o){
      ${R("תאריך מבוקש:",`<span class="odate">יום ${esc(dayName(o.date))}, ${esc(fmtDate(o.date))}</span>`)}
     </div>
     <div class="ocol ocol2">
-     ${o.packaging?`<div class="opack"><span class="ol ou">אריזה:</span><span class="opk">${esc(o.packaging)}</span></div>`:"<div class=\"opack\"></div>"}
+     ${o.packaging?`<div class="opack"><span class="ol ou">אריזה:</span><span class="opk" style="border:3px solid ${packCol(o.packaging)}">${esc(o.packaging)}</span></div>`:"<div class=\"opack\"></div>"}
      <div style="height:34px"></div>
      ${em?R('דוא"ל:',`<b><bdi>${esc(em)}</bdi></b>`):R("","")}
      ${apt||o.elevator?R(apt?"":"",`${apt}${apt&&o.elevator?' <span class="olt">&nbsp;|&nbsp;</span> ':""}${o.elevator?`<span class="olt">${o.elevator==="יש"||o.elevator==="כן"?"*יש מעלית":"מעלית: "+esc(o.elevator)}</span>`:""}`):""}
