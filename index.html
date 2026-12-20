@@ -124,6 +124,7 @@ html:not([data-theme=dark]) .tbl,html:not([data-theme=dark]) .tbl td,html:not([d
 @page{size:A4;margin:12mm}
 @media print{header,.noprint,#toast{display:none!important}body{background:#fff!important;padding:0!important}#app.bk>*:not(.sheet){display:none!important}.sheet{border:0!important;padding:0!important}.sheet,.sheet *{color:#000!important}svg{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 #printArea{display:none}
+.osheet{background:#fff;color:#000;padding:12px;border:1px solid #CDBFAE;border-radius:8px;font-size:15px;line-height:1.35;text-align:start;print-color-adjust:exact;-webkit-print-color-adjust:exact}.osheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{.osheet{border:0;border-radius:0;padding:0}}
 .cprev{max-height:65vh;overflow:auto;-webkit-overflow-scrolling:touch;margin:8px 0}.cprev .cart{border:1px solid #CDBFAE}
 @media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block!important}body.printing{padding:0!important}}
 .cart{background:#fff;color:#000;border:1px solid #CDBFAE;border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px;line-height:1.45;text-align:start}.cart *{color:#000}
@@ -2379,7 +2380,7 @@ function renderKitchen(){
     ${kNotes(o)?`<div class="c-sub" style="white-space:pre-wrap">הערות: ${esc(kNotes(o))}</div>`:""}
     ${drv?`<div class="c-drv" style="background:${esc(drv.color||"#8A7767")}">${esc(fullName(drv))}</div>`:""}
     ${kWareBtn(o)}${kBreadHtml(o)}${kDessHtml(o)}
-         ${[["data-prep","התחלת הכנה",t.prepStartAt],["data-ready","מוכן",t.readyAt],["data-down","ירד למסדרון",t.downAt||t.loadStartAt||t.leftAt]].map(([a,l,v],i)=>`<button class="btn ${v?"":(s===i?"pri":"")}" type="button" ${a}="${esc(o.id)}" ${v?"disabled":""}>${v?"✓ ":""}${l}${v&&typeof v==="number"?" "+hhmm(v):""}</button>`).join("")}<button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button>${isAdmin()&&(t.prepStartAt||t.readyAt||t.downAt||t.loadStartAt||t.leftAt)?`<button class="btn bad sm" type="button" data-rstg="${esc(o.id)}">איפוס שלבים</button>`:""}</div>`};
+         ${[["data-prep","התחלת הכנה",t.prepStartAt],["data-ready","מוכן",t.readyAt],["data-down","ירד למסדרון",t.downAt||t.loadStartAt||t.leftAt]].map(([a,l,v],i)=>`<button class="btn ${v?"":(s===i?"pri":"")}" type="button" ${a}="${esc(o.id)}" ${v?"disabled":""}>${v?"✓ ":""}${l}${v&&typeof v==="number"?" "+hhmm(v):""}</button>`).join("")}<button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button><button class="btn sm" type="button" data-osheet="${esc(o.id)}">🖨 דף הזמנה</button>${isAdmin()&&(t.prepStartAt||t.readyAt||t.downAt||t.loadStartAt||t.leftAt)?`<button class="btn bad sm" type="button" data-rstg="${esc(o.id)}">איפוס שלבים</button>`:""}</div>`};
   let h=kSubNav()+`<div class="bar" style="justify-content:center"><div class="field rdf"><label for="kd">תאריך</label>${dateField("kd",kitchDate)}</div></div>${kPendNote(day)}
   <details class="sec ksum"><summary>סיכום כמויות ליום ולפי שעת ירידה</summary>${kitchenSummary(prepOrders(kitchDate),kitchDate)}<div class="row noprint" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-ksum>🖨 הדפסת הסיכום</button><button class="btn sm" type="button" data-kcarts="${esc(kitchDate)}">🖨 כל דפי העגלה</button></div></details>`;
   for(const [s,l] of cols){const l2=all.filter(o=>st(o)===s);h+=`<div class="sec"><h3 style="font-size:18px;color:var(--ink)"><span style="display:inline-flex;align-items:center;gap:8px">${l}<span class="badge" style="position:static;background:var(--accent);color:#fff;min-width:28px;height:28px;font-size:15px" aria-label="${l2.length} הזמנות">${l2.length}</span></span></h3>${l2.length?`<div class="grid">${l2.map(card).join("")}</div>`:`<div class="empty" style="padding:12px">אין הזמנות</div>`}</div>`}
@@ -2600,6 +2601,62 @@ function printCarts(list){
     const sh=m.querySelector("[data-cshare]");if(sh)sh.onclick=()=>{navigator.share({title:"דף עגלה",text:list.map(cartText).join("\n\n----------\n\n")}).catch(()=>{})};
   });
 }
+/* 20/12 (יחיאל): "דף הזמנה" מודפס בעיצוב של טופס האתר: כותרת עם לוגו, פרטי הפניה, סוג הזמנה, מנות ותאריך,
+   וטבלה לפי קטגוריות בצבעים (קטגוריה / נארז / שם פריט / הערה / כמות), ובסוף כלים וסך המנות */
+const OS_CAT={firsts:["ראשונות","#D4F0FB"],meats:["עיקריות","#F2A09B"],sides:["תוספות","#F7CFA2"],salads:["סלטים","#C3E39B"],xsalads:["תוספת סלטים","#C3E39B"],breads:["בצקים","#D9B896"],desserts:["קינוחים","#F7D0F7"],soup:["מנה","#F7CFA2"],drinks:["שתייה","#E3E3E3"]};
+function orderSheet(o){
+  const m=o.menu||null,rows=[],now=new Date(),paid=/\(בתוספת תשלום\)/;
+  const add=(k,items,sub)=>{if(items.length)rows.push({k,items,sub})};
+  if(m){
+    const sp={firsts:kSplit(o,"firsts"),meats:kSplit(o,"meats")};
+    ["firsts","meats","sides"].forEach(k=>add(k,(m[k]||[]).map(n=>({n:kClean(n),q:sp[k]?sp[k][n].v:""})),`(${(m[k]||[]).length} מתוך ${MENU[k].hint})`));
+    const sl=m.salads||[];add("salads",sl.filter(n=>!paid.test(n)).map(n=>({n})),`(${sl.filter(n=>!paid.test(n)).length} מתוך ${MENU.salads.hint})`);
+    add("xsalads",sl.filter(n=>paid.test(n)).map(n=>({n:"* "+kClean(n)})),`(נבחרו ${sl.filter(n=>paid.test(n)).length})`);
+  }else if(o.type)add("soup",[{n:o.type+(o.rice&&o.rice!=="ללא"?" · אורז: "+o.rice:""),q:o.qty}],"");
+  {const b=kBreadList(o);add("breads",b.map(x=>({n:x.l,q:x.q!=null?x.q:""})),`(נבחרו ${b.length})`)}
+  if(m){const ds=m.desserts||[];add("desserts",ds.map(n=>({n,q:(m.qtys||{})[n]||""})),`(${ds.length} מתוך ${MENU.desserts.hint})`);
+    const dq=Object.entries(drinkQ(m));add("drinks",dq.map(([n,q])=>({n,q})),"")}
+  const td="border:1px solid #fff;padding:4px 8px;font-size:15px;color:#000";
+  const body=rows.map(r=>{const [lbl,col]=OS_CAT[r.k];return r.items.map((it,i)=>`<tr>${i===0?`<td rowspan="${r.items.length}" style="${td};background:${col};text-align:center;vertical-align:top;width:18%"><div style="font-size:17px">${lbl}</div><div style="font-size:12px">${esc(r.sub)}</div></td>`:""}<td style="${td};background:#fff;border:2px solid ${col};width:7%"></td><td style="${td};background:#fff;border:2px solid ${col};font-size:17px">${esc(it.n)}</td><td style="${td};background:${col};width:30%"></td><td style="${td};background:${col};text-align:center;width:10%;font-weight:700">${esc(it.q==null?"":it.q)}</td></tr>`).join("")}).join("");
+  const ph=(o.phones||[]).filter(Boolean),em=o.web&&o.web.email||"";
+  const L=(l,v,st="")=>`<div style="display:flex;gap:10px;align-items:baseline;margin:3px 0"><span style="color:#777;min-width:62px">${l}</span><span style="font-weight:700;${st}">${v}</span></div>`;
+  return `<section class="osheet" dir="rtl">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid #999;padding-bottom:6px">
+    <img src="logo.png" alt="התימניה" style="width:64px;height:64px;object-fit:contain">
+    <div style="text-align:center"><div style="font-size:24px;font-weight:900">הזמנת מנות · #${esc(o.num)}</div><div style="font-size:12px">התימניה רעננה</div></div>
+    <div style="font-size:12px;color:#777;text-align:center">זמן הפקת מסמך:<br><b style="color:#444">${pad(now.getHours())}:${pad(now.getMinutes())}, ${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}</b></div>
+   </div>
+   <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:10px">
+    <span style="background:#FCE3C6;color:#E8892B;font-size:22px;font-weight:800;padding:2px 10px">פרטי הפניה:</span>
+    ${o.packaging?`<span><span style="color:#777">אריזה:</span> <b style="background:#CDEBFB;padding:1px 8px;font-size:18px">${esc(o.packaging)}</b></span>`:""}
+   </div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-top:6px">
+    <div>${L("לקוח:",`<span style="font-size:24px;text-decoration:underline">${esc((o.first||"")+" "+(o.last||""))}</span>`)}${ph.length?L("טלפון:",`<span style="direction:ltr;unicode-bidi:isolate">${esc(ph.join(", "))}</span>`):""}${L("כתובת:",esc(addrOf(o))+(o.building?` <span style="font-weight:400">(${esc(o.building)})</span>`:""))}</div>
+    <div>${em?L('דוא"ל:',`<span style="direction:ltr;unicode-bidi:isolate">${esc(em)}</span>`):""}${o.apt||o.floor||o.elevator?L("דירה:",[o.apt?esc(o.apt):"",o.floor?"קומה "+esc(o.floor):"",o.elevator?"מעלית: "+esc(o.elevator):""].filter(Boolean).join(" | ")):""}</div>
+   </div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-top:8px;border-top:1px solid #ddd;padding-top:8px">
+    <div>${L("סוג הזמנה:",`<span style="text-decoration:underline">${esc(o.type||"")}</span>`)}${L("מספר מנות:",esc(o.qty))}${L("תאריך מבוקש:",`<span style="background:#FFF35C;padding:2px 10px;font-size:20px">יום ${esc(dayName(o.date))}, ${esc(fmtDate(o.date))}</span>`)}</div>
+    <div style="align-self:end">${L("זמן אספקה:",`<span style="direction:ltr;unicode-bidi:isolate">${esc(String(o.window||"").replace("-"," עד "))}</span> - <u>${esc(isPickO(o)?"איסוף עצמי":"משלוח")}</u>`)}</div>
+   </div>
+   <table style="width:100%;border-collapse:collapse;margin-top:12px">
+    <thead><tr>${["קטגוריה","נארז","שם פריט","הערה","כמות"].map(h=>`<th style="border:1px solid #ccc;padding:4px 8px;font-weight:500;font-size:14px;text-align:center;color:#000">${h}</th>`).join("")}</tr></thead>
+    <tbody>${body||`<tr><td colspan="5" style="${td};text-align:center">אין פריטים</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="2" style="border:1px solid #ccc;padding:10px 8px;color:#000">כלים:</td><td colspan="2" style="border:1px solid #ccc;padding:10px 8px;text-align:center;font-weight:700;color:#000">${esc(wareLbl(o)||"")}</td><td style="border:1px solid #ccc;padding:10px 8px;text-align:center;color:#000;white-space:nowrap"><span style="color:#777">סה"כ:</span> <b style="font-size:20px">${esc(o.qty)}</b> מנות</td></tr></tfoot>
+   </table>
+   ${kNotes(o)?`<div style="margin-top:8px;white-space:pre-wrap;color:#000"><b>הערות:</b> ${esc(kNotes(o))}</div>`:""}
+  </section>`;
+}
+function openOrderSheet(o){
+  const html=orderSheet(o);
+  openModal(`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap"><h2 style="margin:0">דף הזמנה · #${esc(o.num)}</h2><button class="ib x" type="button" data-cancel aria-label="סגירה">✕</button></div>
+   <div class="cprev">${html}</div>
+   <div class="mfoot"><button class="btn pri" type="button" data-opr>🖨 הדפסה</button><button class="btn" type="button" data-cancel>סגירה</button></div>`,m=>{
+    const back=()=>{closeModal();if(detailId===o.id)drawDetail()};
+    m.querySelectorAll("[data-cancel]").forEach(x=>x.onclick=back);
+    m.querySelector("[data-opr]").onclick=()=>printHtml(orderSheet(o));
+  });
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-osheet]");if(!b)return;e.stopPropagation();const o=orders.get(b.dataset.osheet);if(o)openOrderSheet(o)});
 function kitchenSummary(list,date){
   const byType={},eqT={},byHour=new Map();
   for(const o of list){byType[o.type]=(byType[o.type]||0)+(+o.qty||0);
@@ -2897,7 +2954,7 @@ function prepDetailHtml(o){
    <div>מטבח: ${kDown(o)?"ירד":t.readyAt?"מוכן":t.prepStartAt?"בהכנה":"עוד לא התחיל"}${needsBakery(o)?" · מאפייה: "+(bDown(o)?"ירד":bkDoc(o).readyAt?"מוכן":"עוד לא"):""}</div>
    ${grp("kitchen")}${grp("bakery")}${grp("corridor")}
    ${its.some(i=>i.amit)?`<div>לחמניות מעמית: ${o.amitAt?"הוזמנו "+fmtDate(iso(new Date(o.amitAt)))+" "+hhmm(o.amitAt):"<b>עוד לא הוזמנו</b>"}</div>`:""}
-   <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button>${isStaff()&&its.some(i=>i.edit)?`<button class="btn sm" type="button" data-eqq="${esc(o.id)}">✎ כמויות ציוד</button>`:""}${isStaff()&&its.some(i=>i.amit)?`<button class="btn sm" type="button" data-amit="${esc(o.id)}">${o.amitAt?"↶ ביטול סימון לחמניות":"✓ הלחמניות מעמית הוזמנו"}</button>`:""}</div>
+   <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button><button class="btn sm" type="button" data-osheet="${esc(o.id)}">🖨 דף הזמנה</button>${isStaff()&&its.some(i=>i.edit)?`<button class="btn sm" type="button" data-eqq="${esc(o.id)}">✎ כמויות ציוד</button>`:""}${isStaff()&&its.some(i=>i.amit)?`<button class="btn sm" type="button" data-amit="${esc(o.id)}">${o.amitAt?"↶ ביטול סימון לחמניות":"✓ הלחמניות מעמית הוזמנו"}</button>`:""}</div>
    ${t.loadMiss&&t.loadMiss.length?`<div class="flag" style="margin-top:8px;display:block">חוסר בהעמסה: ${esc((t.loadMissing||[]).join(", "))}${t.loadAt?(t.loadMissOk?" · אושר":""):" · ממתין לאישור משרד"}</div>${isStaff()&&!t.loadAt?`<button class="btn pri" type="button" data-lmok="${esc(o.id)}" style="margin-top:6px">אשר יציאה עם החוסר</button>`:""}`:""}
    ${sh?`<div class="flag" style="margin-top:8px;display:block">ציוד שלא חזר: ${esc(shortTxt(t.eqMissing).join(", "))}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${isStaff()||isDriver()?`<button class="btn" type="button" data-eqback="${esc(o.id)}">הציוד החסר חזר</button>`:""}${isStaff()?`<button class="btn bad" type="button" data-eqoff="${esc(o.id)}">סגירה בלי החזרה</button>`:""}</div>`:""}
    ${(t.eqLog||[]).length?`<div class="c-sub" style="margin-top:6px">${t.eqLog.map(x=>esc(fmtDate(iso(new Date(x.at)))+" "+hhmm(x.at)+" · "+(fullName(users.get(x.by))||"לא ידוע")+" · "+(x.t==="off"?"נסגר בלי החזרה":"חזר")+": "+x.label+" × "+x.qty+(x.reason?" · "+x.reason:""))).join("<br>")}</div>`:""}
