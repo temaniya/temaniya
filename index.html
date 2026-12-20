@@ -2656,7 +2656,7 @@ function orderSheet(o){
   {const b=kBreadList(o);add("breads",b.map(x=>({n:x.l,q:x.q!=null?x.q:""})),`(נבחרו ${b.length})`)}
   if(m){const ds=m.desserts||[];add("desserts",ds.map(n=>({n,q:(m.qtys||{})[n]||""})),`(${ds.length} מתוך ${MENU.desserts.hint})`);
     const dq=Object.entries(drinkQ(m));add("drinks",dq.map(([n,q])=>({n,q})),"")}
-  const body=rows.map(r=>{const [lbl,col]=OS_CAT[r.k];return r.items.map((it,i)=>`<tr>${i===0?`<td class="oc" rowspan="${r.items.length}" style="background:${col}"><div class="ocl">${lbl}</div><div class="ocs">${esc(r.sub)}</div></td>`:""}<td class="op" style="border-color:${col}"></td><td class="on" style="border-color:${col}">${esc(it.n)}</td><td class="ox" style="background:${col}"></td><td class="oq" style="background:${col}">${esc(it.q==null?"":it.q)}</td></tr>`).join("")}).join("");
+  const body=rows.map(r=>{const [lbl,col]=OS_CAT[r.k];return r.items.map((it,i)=>`<tr>${i===0?`<td class="oc" rowspan="${r.items.length}" style="background:${col}"><div class="ocl">${lbl}</div><div class="ocs">${esc(r.sub)}</div></td>`:""}<td class="oq" style="background:${col}">${esc(it.q==null?"":it.q)}</td><td class="on" style="border-color:${col}">${esc(it.n)}</td><td class="ox" style="background:${col}"></td><td class="op" style="border-color:${col}"></td></tr>`).join("")}).join("");
   const ph=(o.phones||[]).filter(Boolean),em=o.web&&o.web.email||"",nm=((o.first||"")+" "+(o.last||"")).trim();
   const R=(l,v)=>`<div class="or"><span class="ol">${l}</span><span class="ov2">${v}</span></div>`;
   const apt=[o.apt?"דירה- <b>"+esc(o.apt)+"</b>":"",o.floor?"קומה- <b>"+esc(o.floor)+"</b>":""].filter(Boolean).join(", ");
@@ -2683,7 +2683,7 @@ function orderSheet(o){
      ${R("זמן אספקה:",`<b><bdi>${esc(String(o.window||"").replace("-"," עד "))}</bdi> - <u>${esc(isPickO(o)?"איסוף עצמי":"משלוח")}</u></b>`)}
     </div>
    </div>
-   <table class="otb"><thead><tr><th style="width:17%">קטגוריה</th><th style="width:6%">נארז</th><th style="width:32%">שם פריט</th><th>הערה</th><th style="width:10%">כמות</th></tr></thead>
+   <table class="otb"><thead><tr><th style="width:17%">קטגוריה</th><th style="width:10%">כמות</th><th style="width:32%">שם פריט</th><th>הערה</th><th style="width:6%">נארז</th></tr></thead>
     <tbody>${body||`<tr><td colspan="5" class="on" style="text-align:center">אין פריטים</td></tr>`}</tbody>
     <tfoot><tr><td colspan="2"><span class="olt2">כלים:</span></td><td style="text-align:center;font-weight:700">${esc(wareLbl(o)||"")}</td><td colspan="2" style="white-space:nowrap;text-align:center"><span class="olt">סה"כ:</span> <b style="font-size:17px">${esc(o.qty)}</b> מנות</td></tr></tfoot>
    </table>
