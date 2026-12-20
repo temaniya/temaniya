@@ -198,7 +198,10 @@ input,select,textarea{font-size:16px}
 .aci{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:6px 12px;cursor:pointer;font-size:16px;text-align:start}.aci+.aci{border-top:1px solid var(--line)}.aci small{color:var(--muted);font-size:13px;flex:none}.aci.on,.aci:hover{background:var(--accent-soft)}
 .fhint{font-size:13px;margin-top:4px;color:var(--warn);font-weight:600}.fhint.bad{color:var(--bad)}.fhint.ok{color:var(--ok)}
 .cust{border:1px solid var(--line);background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin:0 0 10px}.cust .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cust .btn{white-space:normal;text-align:start;min-height:38px}
-.ov.sov{align-items:flex-start}.modal.smod{width:min(720px,100%)}.smod #sq{font-size:18px;min-height:50px}
+.hrow{position:relative}.ov.sbk{z-index:19;padding:0;overflow:hidden;background:rgba(20,12,4,.55)}html.srch header nav{opacity:.3;pointer-events:none}
+.sbox{position:absolute;top:calc(100% + 6px);left:0;right:0;margin:0 auto;width:min(720px,100%);z-index:25;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.3);padding:10px;display:flex;flex-direction:column}
+.sinp{display:flex;align-items:center;gap:8px;border:2px solid var(--accent);border-radius:12px;padding:0 4px 0 0;background:var(--bg)}.sinp svg{flex:none;color:var(--muted);margin-inline-start:8px}.sinp #sq{flex:1;min-width:0;border:0;background:none;outline:none;font-size:18px;min-height:48px;padding:0 4px}.sinp .ib{flex:none;border:0;background:none}
+.sbox .sres{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.sbox .sres:empty{display:none}
 .sres{display:flex;flex-direction:column;gap:8px;margin-top:6px}.srow{display:flex;flex-direction:column;gap:2px;width:100%;text-align:start;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px}.srow:hover{border-color:var(--accent)}
 .srow .sr1{display:flex;justify-content:space-between;gap:10px;font-size:15px}.srow .sr2{font-size:18px;font-weight:800}.srow .sr3{color:var(--muted);font-size:14px}.srow .sr4{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 .srow.sclosed{opacity:.8;border-style:dashed}.smut{color:var(--muted);font-size:14px}.stag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink)}
@@ -658,7 +661,7 @@ function notify(text,{roles=["office","admin"],userIds=[],orderId=null,id=null,p
 const ordLbl=o=>"הזמנה "+o.num;
 
 /* ============ modals ============ */
-function closeModal(){$("modal").innerHTML=""}
+function closeModal(){$("modal").innerHTML="";searchClose()}
 /* כשיש חלון פתוח (כל .ov) נועלים את הרקע, ובאייפון גם חוסמים גרירה שלא גוללת כלום בתוך החלון, כדי שהחלון לא יזוז */
 (()=>{const H=document.documentElement;let on=false;
   const upd=()=>{const has=!!document.querySelector(".ov");if(has!==on){on=has;H.classList.toggle("ovlock",has)}};
@@ -666,9 +669,9 @@ function closeModal(){$("modal").innerHTML=""}
   if(document.body&&$("modal"))start();else document.addEventListener("DOMContentLoaded",start);
   const canScroll=(el,top)=>{for(let n=el;n&&n!==document.body;n=n.parentElement){const cs=getComputedStyle(n);if(/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+1)return true;if(/(auto|scroll)/.test(cs.overflowX)&&n.scrollWidth>n.clientWidth+1)return true;if(n===top)break}return false};
   document.addEventListener("touchmove",e=>{if(!on||e.touches.length!==1)return;const ovs=document.querySelectorAll(".ov"),top=ovs[ovs.length-1];if(!top)return;
-    if(!top.contains(e.target)||!canScroll(e.target,top))e.preventDefault()},{passive:false});
+    if((!top.contains(e.target)&&!e.target.closest(".sbox"))||!canScroll(e.target,top))e.preventDefault()},{passive:false});
 })();
-function openModal(html,mount){$("modal").dataset.did="";$("modal").innerHTML=`<div class="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;if(mount)mount($("modal"))}
+function openModal(html,mount){searchClose();$("modal").dataset.did="";$("modal").innerHTML=`<div class="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;if(mount)mount($("modal"))}
 function confirmDlg(msg,{ok="אישור",cancel="ביטול",danger=false}={}){
   return new Promise(res=>{
     const d=document.createElement("div");d.className="ov";d.style.zIndex=70;
@@ -844,32 +847,41 @@ function searchOrders(q,list){
 }
 let searchQ="";
 const SEARCH_MAX=60;
+/* חיפוש: חלון קבוע מתחת לשורה העליונה (בתוך הכותרת, כך שלא זז כשהמקלדת נפתחת), וכל השאר מוחשך */
+function searchClose(){const b=$("sbox");if(!b)return;b.remove();document.documentElement.classList.remove("srch");const h=document.querySelector("header");if(h)h.style.transform="";if(window.visualViewport&&searchVV){visualViewport.removeEventListener("resize",searchVV);visualViewport.removeEventListener("scroll",searchVV)}searchVV=null}
+let searchVV=null;
 function openSearch(){
   if(!me||!ready())return;
-  openModal(`${xBtn}<h2 style="margin:0 0 10px">חיפוש הזמנה</h2>
-   <div class="field"><label for="sq">שם, טלפון, מספר הזמנה, כתובת, תאריך או כל פרט אחר</label><input id="sq" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(searchQ)}" placeholder="למשל: כהן, 052-1234567, 17, רעננה הרצל"></div>
-   <div id="sres" class="sres" aria-live="polite"></div>`,m=>{
-    m.firstElementChild.classList.add("sov");m.querySelector(".modal").classList.add("smod");
-    m.querySelector("[data-x]").onclick=closeModal;
-    const inp=$("sq"),box=$("sres");let tm=null,shown=[];
-    const draw=()=>{
-      searchQ=inp.value;
-      if(!normTxt(searchQ)){shown=[];box.innerHTML=`<div class="smut" style="padding:10px 2px">החיפוש עובר על כל ההזמנות, גם סגורות ומבוטלות.</div>`;return}
-      const all=searchOrders(searchQ,[...orders.values()]);shown=all.slice(0,SEARCH_MAX);
-      if(!all.length){box.innerHTML=`<div class="empty">לא נמצאה הזמנה. אפשר לנסות מילה אחרת או חלק מהמספר.</div>`;return}
-      box.innerHTML=`<div class="smut" style="margin:6px 2px">${all.length===1?"נמצאה הזמנה אחת":"נמצאו "+all.length+" הזמנות"}${all.length>SEARCH_MAX?`, מוצגות ${SEARCH_MAX} הראשונות. אפשר להוסיף מילה כדי לצמצם.`:""}</div>`+shown.map(o=>{
-        const tag=searchTag(o),ph=(o.phones||[]).filter(Boolean).slice(0,2).join(" · "),drv=users.get(o.assigneeId);
-        return `<button type="button" class="srow${tag?" sclosed":""}" data-sopen="${esc(o.id)}"><span class="sr1"><b>#${esc(o.num)}</b><span>${esc(dayName(o.date)||"")} ${esc(fmtDate(o.date))}${o.window?` · <span style="direction:ltr;unicode-bidi:isolate">${esc(o.window)}</span>`:""}</span></span>
-          <span class="sr2">${esc(((o.first||"")+" "+(o.last||"")).trim()||"ללא שם")}</span>
-          <span class="sr3">${esc(addrOf(o))}${ph?` · <span style="direction:ltr;unicode-bidi:isolate">${esc(ph)}</span>`:""}</span>
-          <span class="sr4"><span class="stbadge st-${esc(statusOf(o).k)}">${esc(statusOf(o).l)}</span>${webBadge(o)}${tag?`<span class="stag">${esc(tag)}</span>`:""}${drv?`<span class="smut">${esc(fullName(drv))}</span>`:""}</span></button>`}).join("");
-    };
-    inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(draw,120)};
-    inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(tm);draw();if(shown.length)openFromSearch(shown[0].id)}};
-    box.onclick=e=>{const b=e.target.closest("[data-sopen]");if(b)openFromSearch(b.dataset.sopen)};
-    draw();setTimeout(()=>{inp.focus();inp.select()},30);
-  });
+  closeModal();
+  $("modal").innerHTML=`<div class="ov sbk" data-sclose></div>`;
+  const hr=document.querySelector("header .hrow");if(!hr)return;
+  hr.insertAdjacentHTML("beforeend",`<div class="sbox noprint" id="sbox" role="dialog" aria-modal="true" aria-label="חיפוש הזמנה"><div class="sinp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="sq" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="חיפוש הזמנה" value="${esc(searchQ)}"><button class="ib" type="button" data-sclose aria-label="סגירת החיפוש">✕</button></div><div id="sres" class="sres" aria-live="polite"></div></div>`);
+  document.documentElement.classList.add("srch");
+  const inp=$("sq"),box=$("sres");let tm=null,shown=[];
+  /* הרשימה נגמרת מעל המקלדת; אם הטלפון מזיז את המסך, הכותרת זזה איתו כדי שהחיפוש יישאר במקום */
+  const fit=()=>{const vv=window.visualViewport,z=parseFloat(getComputedStyle(document.documentElement).zoom)||1,h=document.querySelector("header");
+    if(h)h.style.transform=vv&&vv.offsetTop?`translateY(${vv.offsetTop/z}px)`:"";
+    const top=box.getBoundingClientRect().top,vh=vv?vv.height+(vv.offsetTop||0):window.innerHeight;box.style.maxHeight=Math.max(120,(vh-top-12)/z)+"px"};
+  searchVV=fit;if(window.visualViewport){visualViewport.addEventListener("resize",fit);visualViewport.addEventListener("scroll",fit)}
+  const draw=()=>{
+    searchQ=inp.value;
+    if(!normTxt(searchQ)){shown=[];box.innerHTML="";fit();return}
+    const all=searchOrders(searchQ,[...orders.values()]);shown=all.slice(0,SEARCH_MAX);
+    if(!all.length){box.innerHTML=`<div class="empty">לא נמצאה הזמנה</div>`;fit();return}
+    box.innerHTML=`<div class="smut" style="margin:6px 2px">${all.length===1?"נמצאה הזמנה אחת":"נמצאו "+all.length+" הזמנות"}${all.length>SEARCH_MAX?`, מוצגות ${SEARCH_MAX} הראשונות. אפשר להוסיף מילה כדי לצמצם.`:""}</div>`+shown.map(o=>{
+      const tag=searchTag(o),ph=(o.phones||[]).filter(Boolean).slice(0,2).join(" · "),drv=users.get(o.assigneeId);
+      return `<button type="button" class="srow${tag?" sclosed":""}" data-sopen="${esc(o.id)}"><span class="sr1"><b>#${esc(o.num)}</b><span>${esc(dayName(o.date)||"")} ${esc(fmtDate(o.date))}${o.window?` · <span style="direction:ltr;unicode-bidi:isolate">${esc(o.window)}</span>`:""}</span></span>
+        <span class="sr2">${esc(((o.first||"")+" "+(o.last||"")).trim()||"ללא שם")}</span>
+        <span class="sr3">${esc(addrOf(o))}${ph?` · <span style="direction:ltr;unicode-bidi:isolate">${esc(ph)}</span>`:""}</span>
+        <span class="sr4"><span class="stbadge st-${esc(statusOf(o).k)}">${esc(statusOf(o).l)}</span>${webBadge(o)}${tag?`<span class="stag">${esc(tag)}</span>`:""}${drv?`<span class="smut">${esc(fullName(drv))}</span>`:""}</span></button>`}).join("");
+    fit();
+  };
+  inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(draw,120)};
+  inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(tm);draw();if(shown.length)openFromSearch(shown[0].id)}else if(e.key==="Escape")closeModal()};
+  box.onclick=e=>{const b=e.target.closest("[data-sopen]");if(b)openFromSearch(b.dataset.sopen)};
+  draw();setTimeout(()=>{inp.focus({preventScroll:true});inp.select()},30);
 }
+document.addEventListener("click",e=>{if(e.target.closest("[data-sclose]"))closeModal()});
 function openFromSearch(id){closeModal();openDetail(id)}
 document.addEventListener("click",e=>{if(e.target.closest("#searchBtn"))openSearch()});
 document.addEventListener("keydown",e=>{
