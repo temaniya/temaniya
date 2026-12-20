@@ -2126,10 +2126,12 @@ document.addEventListener("click",async e=>{
   else if(b=e.target.closest("[data-rveh]")){lineVehicle(b.dataset.rveh,routeDate)}
 });
 
-function notifFull(text,n){
+/* 20/12 (יחיאל): בהתראה על הזמנה יש כפתור שפותח את ההזמנה */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-nopen]");if(!b)return;e.stopPropagation();const o=orders.get(b.dataset.nopen);if(!o){toast("ההזמנה לא נמצאה",true);return}const f=document.getElementById("nfull");if(f)f.remove();openDetail(o.id)});
+function notifFull(text,n,orderId){
   const old=document.getElementById("nfull");if(old)old.remove();
   const d=document.createElement("div");d.id="nfull";d.className="ov fullov";d.style.zIndex=85;
-  d.innerHTML=`<div class="modal fullm" role="alertdialog" aria-modal="true"><div style="font-size:64px" aria-hidden="true">🔔</div><h2>התראה חדשה</h2><div class="c-big" style="font-size:30px;line-height:1.4">${esc(text)}</div>${n>1?`<div class="c-sub">ועוד ${n-1} התראות במרכז ההתראות</div>`:""}<div class="mfoot"><button class="btn pri" type="button" data-nok>הבנתי</button></div></div>`;
+  d.innerHTML=`<div class="modal fullm" role="alertdialog" aria-modal="true"><div style="font-size:64px" aria-hidden="true">🔔</div><h2>התראה חדשה</h2><div class="c-big" style="font-size:30px;line-height:1.4">${esc(text)}</div>${n>1?`<div class="c-sub">ועוד ${n-1} התראות במרכז ההתראות</div>`:""}<div class="mfoot">${orderId&&orders.get(orderId)?`<button class="btn pri" type="button" data-nopen="${esc(orderId)}">📋 להזמנה ${esc(orders.get(orderId).num)}</button><button class="btn" type="button" data-nok>הבנתי</button>`:`<button class="btn pri" type="button" data-nok>הבנתי</button>`}</div></div>`;
   d.querySelector("[data-nok]").onclick=()=>d.remove();
   document.body.appendChild(d);
 }
@@ -2185,7 +2187,7 @@ function notifText(n0){const n=Object.assign({},n0,{text:stripVeh(n0.text)});con
 function renderNotifs(){
   const s=+ls(seenKey())||0;
   const l=relevantNotifs().sort((a,b)=>b.at-a.at).slice(0,100);
-  $("app").innerHTML=`<div class="bar"><b>התראות</b></div>`+pushSecHtml()+`<div class="sec" style="margin:0 0 12px"><h3>צליל ורטט כשהאפליקציה פתוחה</h3><div class="fg"><div class="field"><label for="ns">צליל</label><select id="ns">${Object.entries(SND).map(([k,x])=>`<option value="${k}"${(ls("nsound")||"ping")===k?" selected":""}>${x[0]}</option>`).join("")}</select></div><div class="field"><label for="nv">רטט</label><select id="nv">${Object.entries(VIB).map(([k,x])=>`<option value="${k}"${(ls("nvib")||"double")===k?" selected":""}>${x[0]}</option>`).join("")}</select></div></div><button class="btn sm" type="button" id="ntest" style="margin-top:8px">נסה עכשיו</button><div class="c-sub" style="margin-top:6px">ההגדרה נשמרת במכשיר הזה בלבד. באייפון אין רטט מהדפדפן.</div></div>`+(l.length?l.map(n=>`<div class="notif ${n.at>s?"new":""}"><div>${esc(notifText(n))}</div><small>${esc(fmtDate(iso(new Date(n.at))))} ${esc(hhmm(n.at))}</small></div>`).join(""):`<div class="empty">אין התראות</div>`)+`<div class="empty" style="padding:10px"><small>כשהאפליקציה פתוחה מגיעות כל ההתראות, עם הצליל והרטט שבחרת. כשהיא סגורה מגיעות לטלפון רק ההתראות החשובות, אם הפעלת אותן למעלה.</small></div>`;
+  $("app").innerHTML=`<div class="bar"><b>התראות</b></div>`+pushSecHtml()+`<div class="sec" style="margin:0 0 12px"><h3>צליל ורטט כשהאפליקציה פתוחה</h3><div class="fg"><div class="field"><label for="ns">צליל</label><select id="ns">${Object.entries(SND).map(([k,x])=>`<option value="${k}"${(ls("nsound")||"ping")===k?" selected":""}>${x[0]}</option>`).join("")}</select></div><div class="field"><label for="nv">רטט</label><select id="nv">${Object.entries(VIB).map(([k,x])=>`<option value="${k}"${(ls("nvib")||"double")===k?" selected":""}>${x[0]}</option>`).join("")}</select></div></div><button class="btn sm" type="button" id="ntest" style="margin-top:8px">נסה עכשיו</button><div class="c-sub" style="margin-top:6px">ההגדרה נשמרת במכשיר הזה בלבד. באייפון אין רטט מהדפדפן.</div></div>`+(l.length?l.map(n=>{const o=n.orderId&&orders.get(n.orderId);return `<div class="notif ${n.at>s?"new":""}"><div>${esc(notifText(n))}</div><small>${esc(fmtDate(iso(new Date(n.at))))} ${esc(hhmm(n.at))}</small>${o?`<div><button class="btn sm" type="button" data-nopen="${esc(o.id)}" style="margin-top:6px">📋 להזמנה ${esc(o.num)}</button></div>`:""}</div>`}).join(""):`<div class="empty">אין התראות</div>`)+`<div class="empty" style="padding:10px"><small>כשהאפליקציה פתוחה מגיעות כל ההתראות, עם הצליל והרטט שבחרת. כשהיא סגורה מגיעות לטלפון רק ההתראות החשובות, אם הפעלת אותן למעלה.</small></div>`;
   ls(seenKey(),String(Date.now()));
   pushBind();$("ns").onchange=e=>{ls("nsound",e.target.value);beep()};$("nv").onchange=e=>{ls("nvib",e.target.value);beep()};$("ntest").onclick=beep;
   setTimeout(()=>{const n=document.querySelector('[data-v="notifs"] .badge');if(n)n.remove()},0);
@@ -3252,7 +3254,7 @@ async function startData(offlineUid){
   col("notifs","notifs",s=>{
     const prev=new Set(notifs.map(n=>n.id));
     notifs=s.docs.map(x=>Object.assign({id:x.id},x.data()));
-    if(!firstNotif&&me){const fresh=relevantNotifs().filter(n=>!prev.has(n.id)&&n.at>bootAt);if(fresh.length){beep();notifFull(notifText(fresh[fresh.length-1]),fresh.length)}}
+    if(!firstNotif&&me){const fresh=relevantNotifs().filter(n=>!prev.has(n.id)&&n.at>bootAt);if(fresh.length){beep();notifFull(notifText(fresh[fresh.length-1]),fresh.length,fresh[fresh.length-1].orderId)}}
     firstNotif=false;
   });
   db.doc("config/main").onSnapshot(s=>{if(s.exists){const c=s.data();cfg={userTypes:c.userTypes||[],qrUrl:c.qrUrl||""}}loaded.config=true;render()},fail);
