@@ -124,7 +124,18 @@ html:not([data-theme=dark]) .tbl,html:not([data-theme=dark]) .tbl td,html:not([d
 @page{size:A4;margin:12mm}
 @media print{header,.noprint,#toast{display:none!important}body{background:#fff!important;padding:0!important}#app.bk>*:not(.sheet){display:none!important}.sheet{border:0!important;padding:0!important}.sheet,.sheet *{color:#000!important}svg{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 #printArea{display:none}
-.osheet{background:#fff;color:#000;padding:12px;border:1px solid #CDBFAE;border-radius:8px;font-size:15px;line-height:1.35;text-align:start;print-color-adjust:exact;-webkit-print-color-adjust:exact}.osheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{.osheet{border:0;border-radius:0;padding:0}}
+.a4wrap{position:relative;margin:0 auto 12px;overflow:hidden}.a4wrap>.a4{position:absolute;top:0;right:0;transform-origin:top right;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.osheet.a4{width:794px;height:1123px;box-sizing:border-box;padding:26px 38px 18px;background:#fff;color:#000;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;font-size:13px;line-height:1.3;text-align:start;display:flex;flex-direction:column;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.osheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact;color:#000;box-sizing:border-box}.osheet .a4in{flex:1;transform-origin:top right;min-height:0}
+.osheet .oh{display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid #888;padding-bottom:6px}.osheet .ologo{width:58px;height:58px;object-fit:contain}.osheet .ot{text-align:center}.osheet .ot1{font-size:22px;font-weight:700}.osheet .ot2{font-size:10px;font-weight:700}.osheet .otm{display:flex;flex-direction:column;align-items:flex-end;font-size:10px}.osheet .otm span{color:#999}.osheet .otm b{color:#666;font-size:11px}
+.osheet .ogrid{display:flex;gap:26px;margin-top:10px}.osheet .ocol{display:flex;flex-direction:column;flex:1 1 0;min-width:0}.osheet .obadge{align-self:flex-start;background:#FDE6CF;color:#F09A3E;font-size:19px;padding:1px 8px;margin-bottom:6px}
+.osheet .or{display:flex;gap:8px;align-items:baseline;margin:2px 0;min-height:19px}.osheet .ol{color:#888;min-width:70px;font-size:12px}.osheet .ov2{font-size:13px}.osheet .oname{font-size:21px;font-weight:700;text-decoration:underline}.osheet .ou{text-decoration:underline}.osheet .olt{color:#888}.osheet .olt2{color:#444}
+.osheet .osep{border-top:1px solid #ddd;margin:8px 0 4px}.osheet .odate{background:#FFF23A;padding:2px 8px;font-size:16px;font-weight:700}.osheet .opack{display:flex;gap:6px;align-items:baseline;justify-content:flex-end;min-height:26px}.osheet .opk{background:#CDEBFB;padding:1px 8px;font-size:16px;font-weight:700}
+.osheet .otb{width:100%;border-collapse:collapse;margin-top:12px;table-layout:fixed}.osheet .otb th{border:1px solid #bbb;padding:3px 6px;font-weight:400;font-size:11px;text-align:center}.osheet .otb td{height:21px;padding:1px 6px;font-size:13px;border:1px solid #fff}
+.osheet .otb .oc{text-align:center;vertical-align:top;padding-top:3px}.osheet .ocl{font-size:13px}.osheet .ocs{font-size:9px}.osheet .otb .op{background:#fff;border:1.5px solid}.osheet .otb .on{background:#fff;border:1.5px solid;border-inline:0;font-size:14px}.osheet .otb .oq{text-align:center;font-weight:700}
+.osheet .otb tfoot td{border:1px solid #bbb;height:36px;padding:4px 8px}.osheet .onotes{margin-top:10px;background:#fafafa;padding:6px 8px}.osheet .ontx{white-space:pre-wrap;font-size:12px;margin-top:2px}
+.osheet .a4ft{display:flex;font-size:10px;border-top:1px solid #eee;padding-top:4px;margin-top:6px}.osheet .a4ft span{flex:1;text-align:center}.osheet .a4ft span:last-child{text-align:left;padding-left:30px}
+@media print{body.printing #printArea .a4{box-shadow:none;page-break-after:always;break-after:page;margin:0}body.printing #printArea .a4:last-child{page-break-after:auto;break-after:auto}}
 .cprev{max-height:65vh;overflow:auto;-webkit-overflow-scrolling:touch;margin:8px 0}.cprev .cart{border:1px solid #CDBFAE}
 @media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block!important}body.printing{padding:0!important}}
 .cart{background:#fff;color:#000;border:1px solid #CDBFAE;border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px;line-height:1.45;text-align:start}.cart *{color:#000}
@@ -2383,9 +2394,9 @@ function renderKitchen(){
     ${kNotes(o)?`<div class="c-sub" style="white-space:pre-wrap">הערות: ${esc(kNotes(o))}</div>`:""}
     ${drv?`<div class="c-drv" style="background:${esc(drv.color||"#8A7767")}">${esc(fullName(drv))}</div>`:""}
     ${kWareBtn(o)}${kBreadHtml(o)}${kDessHtml(o)}
-         ${[["data-prep","התחלת הכנה",t.prepStartAt],["data-ready","מוכן",t.readyAt],["data-down","ירד למסדרון",t.downAt||t.loadStartAt||t.leftAt]].map(([a,l,v],i)=>`<button class="btn ${v?"":(s===i?"pri":"")}" type="button" ${a}="${esc(o.id)}" ${v?"disabled":""}>${v?"✓ ":""}${l}${v&&typeof v==="number"?" "+hhmm(v):""}</button>`).join("")}<button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button><button class="btn sm" type="button" data-osheet="${esc(o.id)}">🖨 דף הזמנה</button>${isAdmin()&&(t.prepStartAt||t.readyAt||t.downAt||t.loadStartAt||t.leftAt)?`<button class="btn bad sm" type="button" data-rstg="${esc(o.id)}">איפוס שלבים</button>`:""}</div>`};
+         ${[["data-prep","התחלת הכנה",t.prepStartAt],["data-ready","מוכן",t.readyAt],["data-down","ירד למסדרון",t.downAt||t.loadStartAt||t.leftAt]].map(([a,l,v],i)=>`<button class="btn ${v?"":(s===i?"pri":"")}" type="button" ${a}="${esc(o.id)}" ${v?"disabled":""}>${v?"✓ ":""}${l}${v&&typeof v==="number"?" "+hhmm(v):""}</button>`).join("")}<button class="btn sm" type="button" data-osheet="${esc(o.id)}">🖨 דף הזמנה</button>${isAdmin()&&(t.prepStartAt||t.readyAt||t.downAt||t.loadStartAt||t.leftAt)?`<button class="btn bad sm" type="button" data-rstg="${esc(o.id)}">איפוס שלבים</button>`:""}</div>`};
   let h=kSubNav()+`<div class="bar" style="justify-content:center"><div class="field rdf"><label for="kd">תאריך</label>${dateField("kd",kitchDate)}</div></div>${kPendNote(day)}
-  <details class="sec ksum"><summary>סיכום כמויות ליום ולפי שעת ירידה</summary>${kitchenSummary(prepOrders(kitchDate),kitchDate)}<div class="row noprint" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-ksum>🖨 הדפסת הסיכום</button><button class="btn sm" type="button" data-kcarts="${esc(kitchDate)}">🖨 כל דפי העגלה</button></div></details>`;
+  <details class="sec ksum"><summary>סיכום כמויות ליום ולפי שעת ירידה</summary>${kitchenSummary(prepOrders(kitchDate),kitchDate)}<div class="row noprint" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-ksum>🖨 הדפסת הסיכום</button><button class="btn sm" type="button" data-kcarts="${esc(kitchDate)}">🖨 כל דפי ההזמנה</button></div></details>`;
   for(const [s,l] of cols){const l2=all.filter(o=>st(o)===s);h+=`<div class="sec"><h3 style="font-size:18px;color:var(--ink)"><span style="display:inline-flex;align-items:center;gap:8px">${l}<span class="badge" style="position:static;background:var(--accent);color:#fff;min-width:28px;height:28px;font-size:15px" aria-label="${l2.length} הזמנות">${l2.length}</span></span></h3>${l2.length?`<div class="grid">${l2.map(card).join("")}</div>`:`<div class="empty" style="padding:12px">אין הזמנות</div>`}</div>`}
   {const canc=day.filter(o=>isCancelled(o)&&!kPending(o)).sort(kSort);if(canc.length)h+=`<div class="sec"><h3 style="font-size:18px;color:var(--bad)">בוטלו (${canc.length})</h3><div class="grid">${canc.map(kCancelCard).join("")}</div></div>`}
   $("app").innerHTML=h;
@@ -2605,9 +2616,12 @@ function printCarts(list){
     const sh=m.querySelector("[data-cshare]");if(sh)sh.onclick=()=>{navigator.share({title:"דף עגלה",text:list.map(cartText).join("\n\n----------\n\n")}).catch(()=>{})};
   });
 }
-/* 20/12 (יחיאל): "דף הזמנה" מודפס בעיצוב של טופס האתר: כותרת עם לוגו, פרטי הפניה, סוג הזמנה, מנות ותאריך,
-   וטבלה לפי קטגוריות בצבעים (קטגוריה / נארז / שם פריט / הערה / כמות), ובסוף כלים וסך המנות */
-const OS_CAT={firsts:["ראשונות","#D4F0FB"],meats:["עיקריות","#F2A09B"],sides:["תוספות","#F7CFA2"],salads:["סלטים","#C3E39B"],xsalads:["תוספת סלטים","#C3E39B"],breads:["בצקים","#D9B896"],desserts:["קינוחים","#F7D0F7"],soup:["מנה","#F7CFA2"],drinks:["שתייה","#E3E3E3"]};
+/* 20/12 (יחיאל): "דף הזמנה" = דף A4 אחד בעיצוב של טופס ההזמנה מהאתר (קובץ ה־PDF ששלח): כותרת עם לוגו, פרטי הפניה,
+   סוג הזמנה, מנות ותאריך, טבלת קטגוריות בצבעים, כלים וסה"כ, הערות ושורת תחתית. כל ההזמנה נכנסת לעמוד אחד:
+   אם התוכן ארוך, הוא מוקטן כך שייכנס. במסך הדף מוקטן לרוחב החלון. הדפסה: באייפון ובאייפד (שבהם הדפסה מהאפליקציה
+   המותקנת לא נפתחת) נוצר קובץ PDF ונפתח חלון שיתוף, ומשם "הדפסה". בשאר המכשירים חלון ההדפסה הרגיל, בגודל A4 */
+const OS_CAT={firsts:["ראשונות","#CDEFFB"],meats:["עיקריות","#F59A98"],sides:["תוספות","#FBCB9C"],salads:["סלטים","#BCE38F"],xsalads:["תוספת סלטים","#BCE38F"],breads:["בצקים","#E2B992"],desserts:["קינוחים","#FBCFFB"],soup:["מנה","#FBCB9C"],drinks:["שתייה","#E3E3E3"]};
+const A4W=794,A4H=1123;
 function orderSheet(o){
   const m=o.menu||null,rows=[],now=new Date(),paid=/\(בתוספת תשלום\)/;
   const add=(k,items,sub)=>{if(items.length)rows.push({k,items,sub})};
@@ -2620,46 +2634,98 @@ function orderSheet(o){
   {const b=kBreadList(o);add("breads",b.map(x=>({n:x.l,q:x.q!=null?x.q:""})),`(נבחרו ${b.length})`)}
   if(m){const ds=m.desserts||[];add("desserts",ds.map(n=>({n,q:(m.qtys||{})[n]||""})),`(${ds.length} מתוך ${MENU.desserts.hint})`);
     const dq=Object.entries(drinkQ(m));add("drinks",dq.map(([n,q])=>({n,q})),"")}
-  const td="border:1px solid #fff;padding:4px 8px;font-size:15px;color:#000";
-  const body=rows.map(r=>{const [lbl,col]=OS_CAT[r.k];return r.items.map((it,i)=>`<tr>${i===0?`<td rowspan="${r.items.length}" style="${td};background:${col};text-align:center;vertical-align:top;width:18%"><div style="font-size:17px">${lbl}</div><div style="font-size:12px">${esc(r.sub)}</div></td>`:""}<td style="${td};background:#fff;border:2px solid ${col};width:7%"></td><td style="${td};background:#fff;border:2px solid ${col};font-size:17px">${esc(it.n)}</td><td style="${td};background:${col};width:30%"></td><td style="${td};background:${col};text-align:center;width:10%;font-weight:700">${esc(it.q==null?"":it.q)}</td></tr>`).join("")}).join("");
-  const ph=(o.phones||[]).filter(Boolean),em=o.web&&o.web.email||"";
-  const L=(l,v,st="")=>`<div style="display:flex;gap:10px;align-items:baseline;margin:3px 0"><span style="color:#777;min-width:62px">${l}</span><span style="font-weight:700;${st}">${v}</span></div>`;
-  return `<section class="osheet" dir="rtl">
-   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid #999;padding-bottom:6px">
-    <img src="logo.png" alt="התימניה" style="width:64px;height:64px;object-fit:contain">
-    <div style="text-align:center"><div style="font-size:24px;font-weight:900">הזמנת מנות · #${esc(o.num)}</div><div style="font-size:12px">התימניה רעננה</div></div>
-    <div style="font-size:12px;color:#777;text-align:center">זמן הפקת מסמך:<br><b style="color:#444">${pad(now.getHours())}:${pad(now.getMinutes())}, ${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}</b></div>
+  const body=rows.map(r=>{const [lbl,col]=OS_CAT[r.k];return r.items.map((it,i)=>`<tr>${i===0?`<td class="oc" rowspan="${r.items.length}" style="background:${col}"><div class="ocl">${lbl}</div><div class="ocs">${esc(r.sub)}</div></td>`:""}<td class="op" style="border-color:${col}"></td><td class="on" style="border-color:${col}">${esc(it.n)}</td><td class="ox" style="background:${col}"></td><td class="oq" style="background:${col}">${esc(it.q==null?"":it.q)}</td></tr>`).join("")}).join("");
+  const ph=(o.phones||[]).filter(Boolean),em=o.web&&o.web.email||"",nm=((o.first||"")+" "+(o.last||"")).trim();
+  const R=(l,v)=>`<div class="or"><span class="ol">${l}</span><span class="ov2">${v}</span></div>`;
+  const apt=[o.apt?"דירה- <b>"+esc(o.apt)+"</b>":"",o.floor?"קומה- <b>"+esc(o.floor)+"</b>":""].filter(Boolean).join(", ");
+  const notes=kNotes(o);
+  return `<section class="osheet a4" dir="rtl"><div class="a4in">
+   <div class="oh"><img src="logo.png" alt="התימניה" class="ologo"><div class="ot"><div class="ot1">הזמנת מנות · הזמנה ${esc(o.num)}</div><div class="ot2">התימניה רעננה</div></div><div class="otm"><span>זמן הפקת מסמך:</span><b dir="ltr">${pad(now.getHours())}:${pad(now.getMinutes())}, ${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}</b></div></div>
+   <div class="ogrid">
+    <div class="ocol">
+     <div class="obadge">פרטי הפניה:</div>
+     ${R("לקוח:",`<span class="oname">${esc(nm)}</span>`)}
+     ${ph.length?R("טלפון:",`<bdi>${esc(ph.join(", "))}</bdi>`):""}
+     ${R("כתובת:",`<b>${esc(addrOf(o))}</b>${o.building?` <span class="olt">(${esc(o.building)})</span>`:""}`)}
+     <div class="osep"></div>
+     ${R("סוג הזמנה:",`<b class="ou">${esc(o.type==="מנות בשריות"?"הזמנת מנות בשריות":o.type||"")}</b>`)}
+     ${R("מספר מנות:",`<b>${esc(o.qty)}</b>`)}
+     ${R("תאריך מבוקש:",`<span class="odate">יום ${esc(dayName(o.date))}, ${esc(fmtDate(o.date))}</span>`)}
+    </div>
+    <div class="ocol ocol2">
+     ${o.packaging?`<div class="opack"><span class="ol ou">אריזה:</span><span class="opk">${esc(o.packaging)}</span></div>`:"<div class=\"opack\"></div>"}
+     <div style="height:34px"></div>
+     ${em?R('דוא"ל:',`<b><bdi>${esc(em)}</bdi></b>`):R("","")}
+     ${apt||o.elevator?R(apt?"":"",`${apt}${apt&&o.elevator?' <span class="olt">&nbsp;|&nbsp;</span> ':""}${o.elevator?`<span class="olt">${o.elevator==="יש"||o.elevator==="כן"?"*יש מעלית":"מעלית: "+esc(o.elevator)}</span>`:""}`):""}
+     <div style="flex:1"></div>
+     ${R("זמן אספקה:",`<b><bdi>${esc(String(o.window||"").replace("-"," עד "))}</bdi> - <u>${esc(isPickO(o)?"איסוף עצמי":"משלוח")}</u></b>`)}
+    </div>
    </div>
-   <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:10px">
-    <span style="background:#FCE3C6;color:#E8892B;font-size:22px;font-weight:800;padding:2px 10px">פרטי הפניה:</span>
-    ${o.packaging?`<span><span style="color:#777">אריזה:</span> <b style="background:#CDEBFB;padding:1px 8px;font-size:18px">${esc(o.packaging)}</b></span>`:""}
-   </div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-top:6px">
-    <div>${L("לקוח:",`<span style="font-size:24px;text-decoration:underline">${esc((o.first||"")+" "+(o.last||""))}</span>`)}${ph.length?L("טלפון:",`<span style="direction:ltr;unicode-bidi:isolate">${esc(ph.join(", "))}</span>`):""}${L("כתובת:",esc(addrOf(o))+(o.building?` <span style="font-weight:400">(${esc(o.building)})</span>`:""))}</div>
-    <div>${em?L('דוא"ל:',`<span style="direction:ltr;unicode-bidi:isolate">${esc(em)}</span>`):""}${o.apt||o.floor||o.elevator?L("דירה:",[o.apt?esc(o.apt):"",o.floor?"קומה "+esc(o.floor):"",o.elevator?"מעלית: "+esc(o.elevator):""].filter(Boolean).join(" | ")):""}</div>
-   </div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-top:8px;border-top:1px solid #ddd;padding-top:8px">
-    <div>${L("סוג הזמנה:",`<span style="text-decoration:underline">${esc(o.type||"")}</span>`)}${L("מספר מנות:",esc(o.qty))}${L("תאריך מבוקש:",`<span style="background:#FFF35C;padding:2px 10px;font-size:20px">יום ${esc(dayName(o.date))}, ${esc(fmtDate(o.date))}</span>`)}</div>
-    <div style="align-self:end">${L("זמן אספקה:",`<span style="direction:ltr;unicode-bidi:isolate">${esc(String(o.window||"").replace("-"," עד "))}</span> - <u>${esc(isPickO(o)?"איסוף עצמי":"משלוח")}</u>`)}</div>
-   </div>
-   <table style="width:100%;border-collapse:collapse;margin-top:12px">
-    <thead><tr>${["קטגוריה","נארז","שם פריט","הערה","כמות"].map(h=>`<th style="border:1px solid #ccc;padding:4px 8px;font-weight:500;font-size:14px;text-align:center;color:#000">${h}</th>`).join("")}</tr></thead>
-    <tbody>${body||`<tr><td colspan="5" style="${td};text-align:center">אין פריטים</td></tr>`}</tbody>
-    <tfoot><tr><td colspan="2" style="border:1px solid #ccc;padding:10px 8px;color:#000">כלים:</td><td colspan="2" style="border:1px solid #ccc;padding:10px 8px;text-align:center;font-weight:700;color:#000">${esc(wareLbl(o)||"")}</td><td style="border:1px solid #ccc;padding:10px 8px;text-align:center;color:#000;white-space:nowrap"><span style="color:#777">סה"כ:</span> <b style="font-size:20px">${esc(o.qty)}</b> מנות</td></tr></tfoot>
+   <table class="otb"><thead><tr><th style="width:17%">קטגוריה</th><th style="width:6%">נארז</th><th style="width:32%">שם פריט</th><th>הערה</th><th style="width:10%">כמות</th></tr></thead>
+    <tbody>${body||`<tr><td colspan="5" class="on" style="text-align:center">אין פריטים</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="2"><span class="olt2">כלים:</span></td><td style="text-align:center;font-weight:700">${esc(wareLbl(o)||"")}</td><td colspan="2" style="white-space:nowrap;text-align:center"><span class="olt">סה"כ:</span> <b style="font-size:17px">${esc(o.qty)}</b> מנות</td></tr></tfoot>
    </table>
-   ${kNotes(o)?`<div style="margin-top:8px;white-space:pre-wrap;color:#000"><b>הערות:</b> ${esc(kNotes(o))}</div>`:""}
-  </section>`;
+   ${notes?`<div class="onotes"><div class="olt ou">הערות להזמנה:</div><div class="ontx">${esc(notes)}</div></div>`:""}
+  </div><div class="a4ft"><span></span><span>עמוד 1/1</span><span>לקוח: ${esc(nm)}</span></div></section>`;
 }
-function openOrderSheet(o){
-  const html=orderSheet(o);
-  openModal(`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap"><h2 style="margin:0">דף הזמנה · #${esc(o.num)}</h2><button class="ib x" type="button" data-cancel aria-label="סגירה">✕</button></div>
-   <div class="cprev">${html}</div>
-   <div class="mfoot"><button class="btn pri" type="button" data-opr>🖨 הדפסה</button><button class="btn" type="button" data-cancel>סגירה</button></div>`,m=>{
-    const back=()=>{closeModal();if(detailId===o.id)drawDetail()};
+/* התאמה לעמוד אחד: אם התוכן גבוה מהעמוד, מקטינים אותו (רק כשהדף מוצג, כדי שאפשר למדוד) */
+function fitSheets(root){
+  root.querySelectorAll(".a4").forEach(a=>{const inn=a.querySelector(".a4in"),ft=a.querySelector(".a4ft");if(!inn)return;
+    inn.style.transform="";inn.style.width="";
+    const cs=getComputedStyle(a),avail=a.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(ft?ft.offsetHeight:0)-6,h=inn.scrollHeight;
+    if(h>avail&&avail>0){const s=avail/h;inn.style.transform=`scale(${s})`;inn.style.width=(100/s)+"%"}});
+}
+/* במסך: הדף (794 על 1123 פיקסלים) מוקטן לרוחב החלון */
+function scaleSheets(root){
+  root.querySelectorAll(".a4wrap").forEach(w=>{const a=w.firstElementChild;if(!a)return;const k=Math.min(1,(w.parentElement.clientWidth||A4W)/A4W);a.style.transform=`scale(${k})`;w.style.height=Math.ceil(A4H*k)+"px";w.style.width=Math.ceil(A4W*k)+"px"});
+}
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[data-src="${src}"]`)){res();return}const s=document.createElement("script");s.src=src;s.dataset.src=src;s.onload=()=>res();s.onerror=()=>{s.remove();rej(new Error("load "+src))};document.head.appendChild(s)})}
+/* קובץ PDF בגודל A4: כל דף הופך לתמונה (בלי שינוי בעיצוב) ונכנס לעמוד משלו */
+async function sheetsPdf(list,title){
+  await loadScript("vendor/html-to-image.js");await loadScript("vendor/jspdf.umd.min.js");
+  const host=document.createElement("div");host.style.cssText="position:fixed;left:-20000px;top:0;width:"+A4W+"px;z-index:-1";host.innerHTML=list.map(orderSheet).join("");document.body.appendChild(host);
+  try{fitSheets(host);
+    const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+    const els=[...host.querySelectorAll(".a4")];
+    for(let i=0;i<els.length;i++){
+      const opt={pixelRatio:2,width:A4W,height:A4H,backgroundColor:"#ffffff",skipFonts:true,cacheBust:false};
+      await window.htmlToImage.toPng(els[i],opt); /* בספארי הצילום הראשון לפעמים בלי התמונות */
+      const png=await window.htmlToImage.toPng(els[i],opt);
+      if(i)pdf.addPage("a4","portrait");pdf.addImage(png,"PNG",0,0,210,297);
+    }
+    return new File([pdf.output("blob")],title+".pdf",{type:"application/pdf"});
+  }finally{host.remove()}
+}
+async function sharePdf(list,title,btn){
+  const old=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent="מכין קובץ…"}
+  try{const f=await sheetsPdf(list,title);
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title})}catch(e){if(e&&e.name!=="AbortError")throw e}}
+    else{const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;a.target="_blank";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+  }catch(e){toast("לא הצלחתי להכין את הקובץ"+(navigator.onLine===false?". צריך חיבור לאינטרנט בפעם הראשונה":""),true)}
+  finally{if(btn){btn.disabled=false;btn.textContent=old}}
+}
+/* הדפסה רגילה בגודל A4 בלי שוליים, רק לדפי ההזמנה */
+function printSheets(root){
+  const st=document.createElement("style");st.id="pgA4";st.textContent="@page{size:A4;margin:0}";document.head.appendChild(st);
+  const rm=()=>{st.remove();window.removeEventListener("afterprint",rm)};window.addEventListener("afterprint",rm);setTimeout(rm,120000);
+  printHtml([...root.querySelectorAll(".a4")].map(a=>{const c=a.cloneNode(true);c.style.transform="";return c.outerHTML}).join(""));
+}
+function openOrderSheets(list){
+  if(!list.length){toast("אין הזמנות להדפסה",true);return}
+  const one=list.length===1,o0=list[0],title=one?"הזמנה "+o0.num:"הזמנות "+fmtDate(o0.date).replace(/\//g,"-");
+  const back=()=>{closeModal();if(one&&detailId===o0.id)drawDetail()};
+  openModal(`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap"><h2 style="margin:0">${one?"דף הזמנה · #"+esc(o0.num):"דפי הזמנה ("+list.length+")"}</h2><button class="ib x" type="button" data-cancel aria-label="סגירה">✕</button></div>
+   <div class="cprev oprev">${list.map(o=>`<div class="a4wrap">${orderSheet(o)}</div>`).join("")}</div>
+   <div class="mfoot"><button class="btn pri" type="button" data-opr>🖨 הדפסה</button><button class="btn" type="button" data-opdf>📄 קובץ PDF</button><button class="btn" type="button" data-cancel>סגירה</button></div>
+   ${isIOS()?`<div class="fhint">באייפון "הדפסה" מכין קובץ PDF ופותח חלון שיתוף. בוחרים שם "הדפסה".</div>`:""}`,m=>{
+    const pv=m.querySelector(".oprev");fitSheets(pv);scaleSheets(pv);
+    const rs=()=>{if(pv.isConnected)scaleSheets(pv);else window.removeEventListener("resize",rs)};window.addEventListener("resize",rs);
     m.querySelectorAll("[data-cancel]").forEach(x=>x.onclick=back);
-    m.querySelector("[data-opr]").onclick=()=>printHtml(orderSheet(o));
+    m.querySelector("[data-opr]").onclick=e=>{if(isIOS())sharePdf(list,title,e.currentTarget);else printSheets(pv)};
+    m.querySelector("[data-opdf]").onclick=e=>sharePdf(list,title,e.currentTarget);
   });
 }
+function openOrderSheet(o){openOrderSheets([o])}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-osheet]");if(!b)return;e.stopPropagation();const o=orders.get(b.dataset.osheet);if(o)openOrderSheet(o)});
 function kitchenSummary(list,date){
   const byType={},eqT={},byHour=new Map();
@@ -2708,7 +2774,7 @@ document.addEventListener("click",e=>{let b;
   if(b=e.target.closest("[data-bkprint]")){printHtml(bakerySheet(prepOrders(bakeDate).filter(o=>prepItems(o).some(i=>i.st==="bakery"||i.amit)),bakeDate));return}
   if(b=e.target.closest("[data-cart]")){e.stopPropagation();const o=orders.get(b.dataset.cart);if(o)printCarts([o]);return}
   if(b=e.target.closest("[data-ksum]")){printHtml(kitchenSummary(prepOrders(kitchDate),kitchDate));return}
-  if(b=e.target.closest("[data-kcarts]")){printCarts(prepOrders(b.dataset.kcarts));return}
+  if(b=e.target.closest("[data-kcarts]")){openOrderSheets(prepOrders(b.dataset.kcarts));return}
   if(b=e.target.closest("[data-eqq]")){e.stopPropagation();const o=orders.get(b.dataset.eqq);if(o)qtyDlg(o);return}
   if(b=e.target.closest("[data-amit]")){e.stopPropagation();const o=orders.get(b.dataset.amit);if(o)markAmit(o);return}
   if(b=e.target.closest("[data-lmok]")){e.stopPropagation();const o=orders.get(b.dataset.lmok);if(o)approveLoadMiss(o);return}
@@ -2960,7 +3026,7 @@ function prepDetailHtml(o){
    <div>מטבח: ${kDown(o)?"ירד":t.readyAt?"מוכן":t.prepStartAt?"בהכנה":"עוד לא התחיל"}${needsBakery(o)?" · מאפייה: "+(bDown(o)?"ירד":bkDoc(o).readyAt?"מוכן":"עוד לא"):""}</div>
    <div class="plist kfl">${grp("kitchen")}${grp("bakery")}${grp("corridor")}</div>
    ${its.some(i=>i.amit)?`<div>לחמניות מעמית: ${o.amitAt?"הוזמנו "+fmtDate(iso(new Date(o.amitAt)))+" "+hhmm(o.amitAt):"<b>עוד לא הוזמנו</b>"}</div>`:""}
-   <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button><button class="btn sm" type="button" data-osheet="${esc(o.id)}">🖨 דף הזמנה</button>${isStaff()&&its.some(i=>i.edit)?`<button class="btn sm" type="button" data-eqq="${esc(o.id)}">✎ כמויות ציוד</button>`:""}${isStaff()&&its.some(i=>i.amit)?`<button class="btn sm" type="button" data-amit="${esc(o.id)}">${o.amitAt?"↶ ביטול סימון לחמניות":"✓ הלחמניות מעמית הוזמנו"}</button>`:""}</div>
+   <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-osheet="${esc(o.id)}">🖨 דף הזמנה</button>${isStaff()&&its.some(i=>i.edit)?`<button class="btn sm" type="button" data-eqq="${esc(o.id)}">✎ כמויות ציוד</button>`:""}${isStaff()&&its.some(i=>i.amit)?`<button class="btn sm" type="button" data-amit="${esc(o.id)}">${o.amitAt?"↶ ביטול סימון לחמניות":"✓ הלחמניות מעמית הוזמנו"}</button>`:""}</div>
    ${t.loadMiss&&t.loadMiss.length?`<div class="flag" style="margin-top:8px;display:block">חוסר בהעמסה: ${esc((t.loadMissing||[]).join(", "))}${t.loadAt?(t.loadMissOk?" · אושר":""):" · ממתין לאישור משרד"}</div>${isStaff()&&!t.loadAt?`<button class="btn pri" type="button" data-lmok="${esc(o.id)}" style="margin-top:6px">אשר יציאה עם החוסר</button>`:""}`:""}
    ${sh?`<div class="flag" style="margin-top:8px;display:block">ציוד שלא חזר: ${esc(shortTxt(t.eqMissing).join(", "))}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${isStaff()||isDriver()?`<button class="btn" type="button" data-eqback="${esc(o.id)}">הציוד החסר חזר</button>`:""}${isStaff()?`<button class="btn bad" type="button" data-eqoff="${esc(o.id)}">סגירה בלי החזרה</button>`:""}</div>`:""}
    ${(t.eqLog||[]).length?`<div class="c-sub" style="margin-top:6px">${t.eqLog.map(x=>esc(fmtDate(iso(new Date(x.at)))+" "+hhmm(x.at)+" · "+(fullName(users.get(x.by))||"לא ידוע")+" · "+(x.t==="off"?"נסגר בלי החזרה":"חזר")+": "+x.label+" × "+x.qty+(x.reason?" · "+x.reason:""))).join("<br>")}</div>`:""}
@@ -2989,9 +3055,9 @@ function renderPrep(){
       ${mq.length||prepItems(o).some(i=>i.edit)?`<button class="btn sm ${mq.length?"pri":""}" type="button" data-eqq="${esc(o.id)}">✎ כמויות</button>`:""}
       ${prepItems(o).some(i=>i.amit)?`<button class="btn sm ${o.amitAt?"":"pri"}" type="button" data-amit="${esc(o.id)}">${o.amitAt?"✓ לחמניות מעמית הוזמנו":"לחמניות מעמית: הוזמן?"}</button>`:""}
       ${t.loadMiss&&!t.loadAt?`<button class="btn sm pri" type="button" data-lmok="${esc(o.id)}">אשר חוסר</button>`:""}
-      <button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button></div></div>`};
+      <button class="btn sm" type="button" data-osheet="${esc(o.id)}">🖨 דף הזמנה</button></div></div>`};
   $("app").innerHTML=`<div class="bar" style="justify-content:center"><div class="field rdf"><label for="pd">תאריך</label>${dateField("pd",prepDate)}</div></div>
-   <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="chip">${list.length} הזמנות</span><span class="chip lvl-g">${cnt.g} ירדו</span><span class="chip lvl-y">${cnt.y} בחלון הירידה</span><span class="chip lvl-r">${cnt.r} מאחרות</span><button class="btn sm" type="button" data-kcarts="${esc(prepDate)}">🖨 כל דפי העגלה</button></div>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="chip">${list.length} הזמנות</span><span class="chip lvl-g">${cnt.g} ירדו</span><span class="chip lvl-y">${cnt.y} בחלון הירידה</span><span class="chip lvl-r">${cnt.r} מאחרות</span><button class="btn sm" type="button" data-kcarts="${esc(prepDate)}">🖨 כל דפי ההזמנה</button></div>
    <div class="notice" style="font-weight:500">יעד הירידה למסדרון הוא שעתיים לפני תחילת חלון האספקה, והשעה האחרונה היא שעה לפני. עד שייבנו קווי החלוקה, החישוב לפי החלון של כל הזמנה.</div>
    ${list.length?`<div class="grid">${list.map(card).join("")}</div>`:`<div class="empty">אין הזמנות מאושרות ביום הזה</div>`}`;
   $("pd").onchange=e=>{prepDate=e.target.value||todayS();render()};
