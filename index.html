@@ -107,6 +107,7 @@ html.ovlock,html.ovlock body{overflow:hidden!important;overscroll-behavior:none}
 .media img,.media video{width:100%;height:110px;object-fit:cover;border-radius:10px;background:#000}
 .notif{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .notif.new{border-color:var(--accent);background:var(--accent-soft)}.notif small{color:var(--muted)}
+.notif.rd{background:rgba(128,128,128,.11);border-color:rgba(128,128,128,.22);color:var(--muted)}.notif.rd .btn{opacity:.85}.notif.new{border-inline-start:5px solid var(--accent)}.notif{transition:background .4s,border-color .4s}.nrow{display:flex;align-items:center;gap:10px;min-height:48px}.nrow b{flex:1;font-size:16px}
 .qr{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--muted)}
 .ro{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .ro .n{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:none}
@@ -210,12 +211,28 @@ h1{min-width:0}.ttl{overflow:hidden;text-overflow:ellipsis}@media (max-width:600
 .fsl{font-weight:800;font-size:17px;margin:14px 0 8px}.fsg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(100%,420px);margin:0 auto}
 .fsg button{min-height:60px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;cursor:pointer}.fsg button b{line-height:1}.fsg button small{font-size:12px;font-weight:700;line-height:1.1}
 .fsg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* אדמין ומשרד (html.stf): שם המשתמש מימין, אייקון במרכז, חיפוש/פעמון/תפריט משמאל. לשאר התפקידים .hl שקוף והכותרת כמו קודם */
+.hl{display:contents}.hbell{position:relative}#bellCnt[hidden]{display:none}#menuBtn[aria-pressed="true"],#bellBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+html.stf .hrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px}
+html.stf header h1{grid-column:2;grid-row:1;justify-content:center}html.stf header h1 img{width:34px!important;height:34px!important}html.stf .ttl,html.stf .hrow>.sp,html.stf #themeBtn,html.stf .deskz [data-fsstep]{display:none!important}
+html.stf .me{grid-column:1;grid-row:1;justify-self:start;min-width:0}html.stf .hl{grid-column:3;grid-row:1;display:flex;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.ubtn{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:42px;padding:3px 4px 3px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);font-weight:800;font-size:14px;cursor:pointer}.ubtn .avatar{width:32px;height:32px}.ubtn .unm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mnu{position:absolute;top:calc(100% + 4px);left:14px;z-index:30;min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;display:flex;flex-direction:column;gap:2px}.mnu[hidden]{display:none}
+.mnu button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--ink);font-weight:700;font-size:16px;text-align:start}.mnu button:hover{background:var(--accent-soft)}.mnu button[aria-pressed="true"]{background:var(--accent);color:#fff}.mnu button span{font-size:19px;width:24px;text-align:center}
+.fab{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:8px}.fab[hidden]{display:none}html.ovlock .fab{display:none}
+.fabb{width:54px;height:54px;border-radius:50%;border:0;background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center}
+.fabx{position:absolute;bottom:38px;left:38px;width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);background:var(--muted);color:#fff;font-size:12px;font-weight:800;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.fabp{width:min(330px,calc(100vw - 28px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px}.fabp[hidden]{display:none}.fabp .fsl{margin:0 0 8px;font-size:15px}.fabp .fsg{width:100%;gap:6px}.fabp .fsg button{min-height:54px}
+.fabr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;min-height:44px;font-weight:800;font-size:15px}
+.sw{position:relative;flex:none;width:52px;height:30px;border-radius:99px;border:0;background:var(--line);padding:0;cursor:pointer;transition:background .15s}.sw::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:right .15s}.sw[aria-checked="true"]{background:var(--accent)}.sw[aria-checked="true"]::after{right:25px}.sw:disabled{opacity:.45;cursor:default}
+@media (max-width:600px){html.stf .hrow{gap:4px}html.stf .hl{gap:4px}html.stf .hl .ib{width:40px;height:40px}html.stf .me .avatar{display:inline-flex}html.stf .me .unm{display:block}html.stf .ubtn{padding-left:8px}}
+@media (max-width:600px){html.stf[data-fs=l] .ubtn .unm,html.stf[data-fs=xl] .ubtn .unm{display:none}html.stf[data-fs=l] .ubtn,html.stf[data-fs=xl] .ubtn{padding:3px}html.stf[data-fs=xl] .hl .ib{width:36px;height:36px}}
 </style>
 <div class="wrap">
-  <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="logo.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover"><span class="ttl">התימניה · משלוחים</span></h1><span class="sp"></span><span class="deskz noprint"><button class="ib" type="button" data-fsstep="-1" aria-label="הקטנת התצוגה" title="הקטנה">א−</button><button class="ib" type="button" data-fsstep="1" aria-label="הגדלת התצוגה" title="הגדלה">א+</button><button class="ib" type="button" id="fullBtn" aria-label="מסך מלא" title="מסך מלא">⛶</button></span><button class="ib" type="button" id="searchBtn" aria-label="חיפוש הזמנה" title="חיפוש הזמנה (Ctrl+K)" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav></header>
+  <header><div class="hrow"><h1 style="display:flex;align-items:center;gap:8px"><img src="logo.png" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover"><span class="ttl">התימניה · משלוחים</span></h1><span class="sp"></span><span class="hl" id="hl"><span class="deskz noprint"><button class="ib" type="button" data-fsstep="-1" aria-label="הקטנת התצוגה" title="הקטנה">א−</button><button class="ib" type="button" data-fsstep="1" aria-label="הגדלת התצוגה" title="הגדלה">א+</button><button class="ib" type="button" id="fullBtn" aria-label="מסך מלא" title="מסך מלא">⛶</button></span><button class="ib" type="button" id="searchBtn" aria-label="חיפוש הזמנה" title="חיפוש הזמנה (Ctrl+K)" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button class="ib hbell" type="button" id="bellBtn" data-v="notifs" aria-label="התראות" title="התראות" hidden><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span class="badge" id="bellCnt" hidden></span></button><button class="ib" type="button" id="menuBtn" aria-label="תפריט" title="תפריט" aria-haspopup="true" aria-expanded="false" hidden><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span><button class="ib" type="button" id="themeBtn"></button><div class="me" id="me"></div></div><nav id="nav"></nav><div class="mnu noprint" id="mnu" role="menu" hidden></div></header>
   <main id="app"></main>
 </div>
-<div id="modal"></div><div id="toast" class="toast" hidden></div><div id="netbar" class="netbar" role="status" hidden></div>
+<div class="fab noprint" id="fab" hidden><div class="fabp" id="fabp" hidden></div><button class="fabb" type="button" id="fabBtn" aria-label="תצוגה: גודל טקסט ומצב יום/לילה" aria-expanded="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l5-12 5 12M4.7 14h6.6"/><path d="M15 18v-5.2a2.6 2.6 0 0 1 5.2 0V18M15 15.3h5.2"/></svg></button><button class="fabx" type="button" id="fabX" aria-label="הסתרת כפתור התצוגה">✕</button></div><div id="modal"></div><div id="toast" class="toast" hidden></div><div id="netbar" class="netbar" role="status" hidden></div>
 <script>
 "use strict";
 window.claude={use:async()=>null};
@@ -711,26 +728,66 @@ function relevantNotifs(){
   return notifs.filter(n=>n.actorId!==me.id&&((n.roles||[]).includes(k)||(n.userIds||[]).includes(me.id)));
 }
 const seenKey=()=>"seen_"+(me&&me.id);
-const unreadCount=()=>{const s=+ls(seenKey())||0;return relevantNotifs().filter(n=>n.at>s).length};
+/* אדמין ומשרד: התראה נחשבת נקראה כשגוללים עליה (רואים אותה על המסך שנייה). nread_<id> = מזהים שנקראו, seen_<id> = כל מה שלפני נקרא */
+const readKey=()=>"nread_"+(me&&me.id);
+function readSet(){try{return new Set(JSON.parse(ls(readKey())||"[]"))}catch(e){return new Set()}}
+const unreadCount=()=>{const s=+ls(seenKey())||0;if(!isStaff())return relevantNotifs().filter(n=>n.at>s).length;const r=readSet();return relevantNotifs().filter(n=>n.at>s&&!r.has(n.id)).length};
+function bellSet(){const bc=$("bellCnt"),bb=$("bellBtn");if(!bc||!me)return;const u=unreadCount();bc.hidden=!u;bc.textContent=u>99?"99+":String(u||"");if(bb)bb.setAttribute("aria-label",u?"התראות, "+u+" שלא נקראו":"התראות")}
+/* אדמין ומשרד: תפריט משמאל (משתמשים, רכבים, מלצרים, מחירון), פעמון התראות, וכפתור תצוגה מרחף */
+let notifIO=null;
+const MENU_V=["users","vehicles","waiters","prices"],MENU_IC={users:"👥",vehicles:"🚚",waiters:"🤵",prices:"💰"};
+function hdrStaff(stf,menuIt,unread){
+  document.documentElement.classList.toggle("stf",stf);
+  const mb=$("menuBtn"),bb=$("bellBtn"),bc=$("bellCnt"),mn=$("mnu");
+  if(mb){mb.hidden=!stf||!menuIt.length;mb.setAttribute("aria-pressed",String(stf&&menuIt.some(x=>x[0]===view)))}
+  if(bb){bb.hidden=!stf;bb.setAttribute("aria-pressed",String(stf&&view==="notifs"))}
+  if(bc){bc.hidden=!unread;bc.textContent=unread>99?"99+":String(unread||"")}
+  if(bb)bb.setAttribute("aria-label",unread?"התראות, "+unread+" שלא נקראו":"התראות");
+  if(view!=="notifs"&&notifIO){notifIO.disconnect();notifIO=null}
+  if(mn){mn.innerHTML=menuIt.map(([k,l])=>`<button type="button" role="menuitem" data-v="${k}" aria-pressed="${view===k}"><span aria-hidden="true">${MENU_IC[k]||"•"}</span>${l}</button>`).join("");menuClose()}
+  fabSync(stf);
+}
+function menuClose(){const mn=$("mnu"),mb=$("menuBtn");if(mn)mn.hidden=true;if(mb)mb.setAttribute("aria-expanded","false")}
+document.addEventListener("click",e=>{const mn=$("mnu");if(!mn)return;
+  if(e.target.closest("#menuBtn")){const open=mn.hidden;mn.hidden=!open;$("menuBtn").setAttribute("aria-expanded",String(open));return}
+  if(!mn.hidden&&!e.target.closest("#mnu"))menuClose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){menuClose();fabPanel(false)}});
+/* כפתור התצוגה המרחף: גודל טקסט ומצב יום/לילה. הבחירה נשמרת במכשיר (fs, theme), וגם הסתרת הכפתור (fabOff) */
+function fabSync(stf){const f=$("fab");if(!f)return;const show=!!stf&&!ls("fabOff");f.hidden=!show;if(!show)fabPanel(false)}
+function fabPanel(open){const p=$("fabp"),b=$("fabBtn");if(!p)return;
+  if(open){const dk=document.documentElement.dataset.theme==="dark";p.innerHTML=fsPicker()+`<div class="fabr"><span id="fabDkL">מצב לילה</span><button type="button" class="sw" role="switch" id="fabDk" aria-labelledby="fabDkL" aria-checked="${dk}"></button></div>`}
+  p.hidden=!open;if(b)b.setAttribute("aria-expanded",String(!!open))}
+document.addEventListener("click",e=>{
+  if(e.target.closest("#fabBtn")){fabPanel($("fabp").hidden);return}
+  if(e.target.closest("#fabX")){ls("fabOff","1");fabSync(isStaff());toast("כפתור התצוגה הוסתר. אפשר להחזיר אותו בלחיצה על השם שלך");return}
+  if(e.target.closest("#fabDk")){ls("theme",document.documentElement.dataset.theme==="dark"?"light":"dark");applyTheme();const b=$("fabDk");if(b)b.setAttribute("aria-checked",String(document.documentElement.dataset.theme==="dark"));return}
+  const p=$("fabp");if(p&&!p.hidden&&!e.target.closest("#fab"))fabPanel(false);
+});
 function render(){
   $("app").classList.remove("bk","rt");
   const m=$("me"),nav=$("nav"),app=$("app");
   {const sbt=$("searchBtn");if(sbt)sbt.hidden=!(!dbError&&!needLogin&&ready()&&!blocked&&me)}
+  if(dbError||needLogin||!ready()||blocked||!me)hdrStaff(false,[],0);
   if(dbError){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="notice">${esc(dbError)}</div>`;return}
   if(needLogin){m.innerHTML="";nav.innerHTML="";renderLogin();return}
   if(!ready()){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="empty">טוען…</div>`;return}
   if(blocked){m.innerHTML="";nav.innerHTML="";app.innerHTML=`<div class="login"><h2>אין גישה</h2><p>נא לפנות למנהל המערכת.</p><div class="mfoot"><button class="btn" type="button" data-sw>התנתקות</button></div></div>`;return}
   if(!me){m.innerHTML="";nav.innerHTML="";renderLogin();return}
-  m.innerHTML=`<button type="button" class="avatar" data-menu aria-label="תפריט משתמש" style="border:0;padding:0;overflow:hidden;cursor:pointer;${me.color&&!me.photo?"background:"+esc(me.color)+";color:#fff":""}">${me.photo?`<img ${msrc(me.photo)} alt="" style="width:100%;height:100%;object-fit:cover">`:esc(initials(me))}</button><span data-menu style="cursor:pointer">${esc(fullName(me))}<br><small>${esc(me.type)}</small></span>`;
+  const stf=isStaff();
+  if(stf)m.innerHTML=`<button type="button" class="ubtn" data-menu aria-label="${esc(fullName(me))}: תפריט משתמש"><span class="avatar" style="${me.color&&!me.photo?"background:"+esc(me.color)+";color:#fff;":""}overflow:hidden">${me.photo?`<img ${msrc(me.photo)} alt="" style="width:100%;height:100%;object-fit:cover">`:esc(initials(me))}</span><span class="unm">${esc(me.first||fullName(me))}</span></button>`;
+  else m.innerHTML=`<button type="button" class="avatar" data-menu aria-label="תפריט משתמש" style="border:0;padding:0;overflow:hidden;cursor:pointer;${me.color&&!me.photo?"background:"+esc(me.color)+";color:#fff":""}">${me.photo?`<img ${msrc(me.photo)} alt="" style="width:100%;height:100%;object-fit:cover">`:esc(initials(me))}</button><span data-menu style="cursor:pointer">${esc(fullName(me))}<br><small>${esc(me.type)}</small></span>`;
   const items=navItems();if(!items.some(x=>x[0]===view))view=items[0][0];
   const unread=unreadCount();
+  const menuIt=stf?items.filter(x=>MENU_V.includes(x[0])):[],tabs=stf?items.filter(x=>!MENU_V.includes(x[0])&&x[0]!=="notifs"):items;
+  hdrStaff(stf,menuIt,unread);
   const oc=visibleOrders().filter(o=>matchFilter(o,ofilter)).length;const pk=[...orders.values()].filter(o=>!isCancelled(o)&&!isPickO(o)&&trk(o.id).leftAt&&!trk(o.id).returnedAt).length;
-  nav.innerHTML=items.map(([k,l])=>`<button class="tab" type="button" data-v="${k}" aria-pressed="${view===k}">${l}${k==="notifs"&&unread?`<span class="badge">${unread}</span>`:""}${k==="orders"&&oc?`<span class="badge" aria-label="${oc} הזמנות מוצגות">${oc}</span>`:""}${k==="kitchen"?(()=>{const kc=[...orders.values()].filter(o=>!isCancelled(o)&&stageOf(o)!=="pending"&&o.date===todayS()&&!trk(o.id).prepStartAt&&!trk(o.id).readyAt&&!trk(o.id).downAt&&!trk(o.id).loadStartAt&&!trk(o.id).leftAt).length;return kc?`<span class="badge" aria-label="${kc} ממתינות להכנה">${kc}</span>`:""})():""}${k==="prep"?(()=>{const c=prepBadge();return c?`<span class="badge" aria-label="${c} דורשות טיפול">${c}</span>`:""})():""}${k==="pickup"&&pk?`<span class="badge" aria-label="${pk} ממתינות לאיסוף">${pk}</span>`:""}${k==="issues"?(()=>{const ic=openIssues().length;return ic?`<span class="badge" aria-label="${ic} הזמנות פתוחות">${ic}</span>`:""})():""}${k==="bakery"?(()=>{const bc=[...orders.values()].filter(o=>!isCancelled(o)&&stageOf(o)!=="pending"&&o.date===bakeDate&&soupQ(o)>0&&!meatQ(o)).length;return bc?`<span class="badge" aria-label="${bc} הזמנות למאפיה">${bc}</span>`:""})():""}</button>`).join("");
+  nav.innerHTML=tabs.map(([k,l])=>`<button class="tab" type="button" data-v="${k}" aria-pressed="${view===k}">${l}${k==="notifs"&&unread?`<span class="badge">${unread}</span>`:""}${k==="orders"&&oc?`<span class="badge" aria-label="${oc} הזמנות מוצגות">${oc}</span>`:""}${k==="kitchen"?(()=>{const kc=[...orders.values()].filter(o=>!isCancelled(o)&&stageOf(o)!=="pending"&&o.date===todayS()&&!trk(o.id).prepStartAt&&!trk(o.id).readyAt&&!trk(o.id).downAt&&!trk(o.id).loadStartAt&&!trk(o.id).leftAt).length;return kc?`<span class="badge" aria-label="${kc} ממתינות להכנה">${kc}</span>`:""})():""}${k==="prep"?(()=>{const c=prepBadge();return c?`<span class="badge" aria-label="${c} דורשות טיפול">${c}</span>`:""})():""}${k==="pickup"&&pk?`<span class="badge" aria-label="${pk} ממתינות לאיסוף">${pk}</span>`:""}${k==="issues"?(()=>{const ic=openIssues().length;return ic?`<span class="badge" aria-label="${ic} הזמנות פתוחות">${ic}</span>`:""})():""}${k==="bakery"?(()=>{const bc=[...orders.values()].filter(o=>!isCancelled(o)&&stageOf(o)!=="pending"&&o.date===bakeDate&&soupQ(o)>0&&!meatQ(o)).length;return bc?`<span class="badge" aria-label="${bc} הזמנות למאפיה">${bc}</span>`:""})():""}</button>`).join("");
   ({orders:renderOrders,archive:renderArchive,users:renderUsers,vehicles:renderVehicles,waiters:renderWaiters,prices:renderPrices,routes:renderRoutes,bakery:renderBakery,kitchen:renderKitchen,prep:renderPrep,pickup:renderPickup,notifs:renderNotifs,issues:renderIssues}[view==="issues"&&!isStaff()?"orders":view]||renderOrders)();
 }
 document.addEventListener("click",e=>{if(e.target.closest("[data-sw]")){(async()=>{const n=db&&db.pending?db.pending():0;if(n&&!await confirmDlg("יש "+n+" פעולות שעוד לא נשלחו לשרת כי אין קליטה. התנתקות תמחק אותן. להתנתק בכל זאת?",{ok:"התנתקות",cancel:"ביטול",danger:true}))return;await pushDetach();try{await sb.auth.signOut()}catch(x){}try{if(db)await db.clearLocal()}catch(x){}try{localStorage.removeItem("tmn_uid")}catch(x){}location.reload()})();return}const t=e.target.closest("[data-v]");if(t){view=t.dataset.v;ls("view",view);render()}});
 
-document.addEventListener("click",e=>{if(!e.target.closest("[data-menu]"))return;openModal(`${xBtn}<h2>${esc(fullName(me))}</h2><div class="c-sub">${esc(me.type)}</div>${fsPicker()}<div class="mfoot" style="justify-content:flex-start"><button class="btn pri" type="button" data-sw>החלף משתמש</button><button class="btn" type="button" data-inst hidden>התקן כאפליקציה למחשב</button></div>`,m=>{m.firstElementChild.classList.add("fullov");m.querySelector(".modal").classList.add("fullm");m.querySelector("[data-x]").onclick=closeModal;
+document.addEventListener("click",e=>{if(!e.target.closest("[data-menu]"))return;const stf=isStaff();openModal(`${xBtn}<h2>${esc(fullName(me))}</h2><div class="c-sub">${esc(me.type)}</div>${stf?"":fsPicker()}<div class="mfoot" style="justify-content:flex-start"><button class="btn pri" type="button" data-sw>${stf?"התנתקות":"החלף משתמש"}</button>${stf&&ls("fabOff")?`<button class="btn" type="button" data-fabon>הצגת כפתור התצוגה</button>`:""}<button class="btn" type="button" data-inst hidden>התקן כאפליקציה למחשב</button></div>`,m=>{m.firstElementChild.classList.add("fullov");m.querySelector(".modal").classList.add("fullm");m.querySelector("[data-x]").onclick=closeModal;
+    {const f=m.querySelector("[data-fabon]");if(f)f.onclick=()=>{try{localStorage.removeItem("fabOff")}catch(x){}closeModal();fabSync(isStaff())}}
     {const b=m.querySelector("[data-inst]");if(b&&window._bip){b.hidden=false;b.textContent="התקן כאפליקציה";b.onclick=async()=>{try{window._bip.prompt();await window._bip.userChoice}catch(x){}window._bip=null;b.hidden=true}}else if(b&&/iphone|ipad/i.test(navigator.userAgent)&&!window.navigator.standalone){b.hidden=false;b.textContent="איך מתקינים באייפון";b.onclick=()=>toast("בספארי: כפתור השיתוף ← הוסף למסך הבית")}}})});
 /* ============ חיפוש חופשי, השלמת יישובים ורחובות, בדיקת טלפון ============ */
 /* נרמול טקסט לחיפוש: בלי ניקוד וסימני פיסוק, אותיות סופיות כרגילות, יי/וו כפולים כיחידים */
@@ -2242,7 +2299,33 @@ if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("messag
 /* ============ notifications center ============ */
 function stripVeh(t){t=String(t||"");for(const v of vehicles.values()){if(v.number)t=t.split(" · "+v.number).join("");if(v.color)t=t.split(" · "+v.color).join("")}return t}
 function notifText(n0){const n=Object.assign({},n0,{text:stripVeh(n0.text)});const o=n.orderId&&orders.get(n.orderId);if(!o)return n.text;const nm=((o.first||"")+" "+(o.last||"")).trim(),a=addrOf(o),x=[];if(nm&&!n.text.includes(nm))x.push(nm);if(a&&!n.text.includes(a))x.push(a);return x.length?n.text+" · "+x.join(" · "):n.text}
+function markRead(ids){if(!ids.length||!me)return;const r=readSet();ids.forEach(i=>r.add(i));const s=+ls(seenKey())||0,keep=new Set(relevantNotifs().filter(n=>n.at>s).map(n=>n.id));ls(readKey(),JSON.stringify([...r].filter(i=>keep.has(i))));bellSet()}
+function pushRowHtml(){
+  const st=pushState(),on=st==="on",can=st==="on"||st==="off";
+  const why={"ios-browser":"באייפון זה עובד רק מהאייקון במסך הבית (ספארי ← שיתוף ← הוסף למסך הבית).",unsupported:"הדפדפן הזה לא תומך בהתראות. באייפון צריך iOS 16.4 ומעלה, באנדרואיד Chrome.",denied:isIOS()?"ההתראות חסומות: הגדרות הטלפון ← התראות ← התימניה ← לאפשר.":"ההתראות חסומות: לחיצה ארוכה על האייקון ← פרטי האפליקציה ← התראות ← לאפשר."}[st];
+  return `<div class="sec" style="margin:0 0 12px"><div class="nrow"><b id="pswL">התראות כשהאפליקציה סגורה</b>${on?`<button class="btn sm" type="button" id="ptest">בדיקה</button>`:""}<button type="button" class="sw" role="switch" id="psw" aria-labelledby="pswL" aria-checked="${on}"${can?"":" disabled"}></button></div>${why?`<div class="c-sub">${esc(why)}</div>`:""}</div>`;
+}
+function renderNotifsStaff(){
+  if(notifIO){notifIO.disconnect();notifIO=null}
+  const s=+ls(seenKey())||0,r=readSet();
+  const l=relevantNotifs().sort((a,b)=>b.at-a.at).slice(0,100);
+  const isNew=n=>n.at>s&&!r.has(n.id);
+  $("app").innerHTML=`<div class="bar"><b>התראות</b></div>`+pushRowHtml()+`<div class="sec" style="margin:0 0 12px"><h3>צליל ורטט כשהאפליקציה פתוחה</h3><div class="fg"><div class="field"><label for="ns">צליל</label><select id="ns">${Object.entries(SND).map(([k,x])=>`<option value="${k}"${(ls("nsound")||"ping")===k?" selected":""}>${x[0]}</option>`).join("")}</select></div><div class="field"><label for="nv">רטט</label><select id="nv">${Object.entries(VIB).map(([k,x])=>`<option value="${k}"${(ls("nvib")||"double")===k?" selected":""}>${x[0]}</option>`).join("")}</select></div></div><button class="btn sm" type="button" id="ntest" style="margin-top:8px">נסה עכשיו</button></div>`+(l.length?l.map(n=>{const o=n.orderId&&orders.get(n.orderId);return `<div class="notif ${isNew(n)?"new":"rd"}" data-nid="${esc(n.id)}"><div>${esc(notifText(n))}</div><small>${esc(fmtDate(iso(new Date(n.at))))} ${esc(hhmm(n.at))}</small>${o?`<div><button class="btn sm" type="button" data-nopen="${esc(o.id)}" style="margin-top:6px">📋 להזמנה ${esc(o.num)}</button></div>`:""}</div>`}).join(""):`<div class="empty">אין התראות</div>`);
+  if(pushState()==="off")pushPrep();
+  const sw=$("psw"),t=$("ptest");
+  if(sw&&!sw.disabled)sw.onclick=async()=>{sw.disabled=true;if(sw.getAttribute("aria-checked")==="true"){await pushOff();toast("ההתראות כובו במכשיר הזה")}else{try{await pushEnable();toast("ההתראות הופעלו במכשיר הזה")}catch(e){const d=pushOK()&&Notification.permission==="denied";toast(d?"ההתראות לא אושרו בטלפון":"ההפעלה נכשלה: "+((e&&e.message)||"שגיאה"),true)}}render()};
+  if(t)t.onclick=async()=>{t.disabled=true;try{const {data}=await sb.auth.getSession();const tok=data&&data.session&&data.session.access_token;const rr=await fetch(PUSH_FN(),{method:"POST",headers:{"Content-Type":"application/json",apikey:TMN.SUPABASE_KEY,Authorization:"Bearer "+tok},body:JSON.stringify({test:true})});const j=await rr.json();toast(j.sent?"נשלחה התראת בדיקה":"הבדיקה לא נשלחה. נסו לכבות ולהפעיל שוב",!j.sent)}catch(e){toast("הבדיקה נכשלה: "+((e&&e.message)||""),true)}t.disabled=false};
+  $("ns").onchange=e=>{ls("nsound",e.target.value);beep()};$("nv").onchange=e=>{ls("nvib",e.target.value);beep()};$("ntest").onclick=beep;
+  /* התראה כתומה שנראתה על המסך שנייה (בגלילה או בפתיחה) עוברת לאפור ונספרת כנקראה */
+  const els=[...document.querySelectorAll("#app .notif.new[data-nid]")];if(!els.length)return;
+  const flip=el=>{if(!el.isConnected||!el.classList.contains("new"))return;el.classList.remove("new");el.classList.add("rd");markRead([el.dataset.nid])};
+  if(!("IntersectionObserver" in window)){setTimeout(()=>els.forEach(flip),1500);return}
+  const tm=new Map();
+  notifIO=new IntersectionObserver(es=>{for(const e of es){const el=e.target;if(e.isIntersecting&&e.intersectionRatio>=.6){if(!tm.has(el))tm.set(el,setTimeout(()=>{tm.delete(el);flip(el);if(notifIO)notifIO.unobserve(el)},1000))}else if(tm.has(el)){clearTimeout(tm.get(el));tm.delete(el)}}},{threshold:[0,.6,1]});
+  els.forEach(el=>notifIO.observe(el));
+}
 function renderNotifs(){
+  if(isStaff()){renderNotifsStaff();return}
   const s=+ls(seenKey())||0;
   const l=relevantNotifs().sort((a,b)=>b.at-a.at).slice(0,100);
   $("app").innerHTML=`<div class="bar"><b>התראות</b></div>`+pushSecHtml()+`<div class="sec" style="margin:0 0 12px"><h3>צליל ורטט כשהאפליקציה פתוחה</h3><div class="fg"><div class="field"><label for="ns">צליל</label><select id="ns">${Object.entries(SND).map(([k,x])=>`<option value="${k}"${(ls("nsound")||"ping")===k?" selected":""}>${x[0]}</option>`).join("")}</select></div><div class="field"><label for="nv">רטט</label><select id="nv">${Object.entries(VIB).map(([k,x])=>`<option value="${k}"${(ls("nvib")||"double")===k?" selected":""}>${x[0]}</option>`).join("")}</select></div></div><button class="btn sm" type="button" id="ntest" style="margin-top:8px">נסה עכשיו</button><div class="c-sub" style="margin-top:6px">ההגדרה נשמרת במכשיר הזה בלבד. באייפון אין רטט מהדפדפן.</div></div>`+(l.length?l.map(n=>{const o=n.orderId&&orders.get(n.orderId);return `<div class="notif ${n.at>s?"new":""}"><div>${esc(notifText(n))}</div><small>${esc(fmtDate(iso(new Date(n.at))))} ${esc(hhmm(n.at))}</small>${o?`<div><button class="btn sm" type="button" data-nopen="${esc(o.id)}" style="margin-top:6px">📋 להזמנה ${esc(o.num)}</button></div>`:""}</div>`}).join(""):`<div class="empty">אין התראות</div>`)+`<div class="empty" style="padding:10px"><small>כשהאפליקציה פתוחה מגיעות כל ההתראות, עם הצליל והרטט שבחרת. כשהיא סגורה מגיעות לטלפון רק ההתראות החשובות, אם הפעלת אותן למעלה.</small></div>`;
