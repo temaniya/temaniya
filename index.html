@@ -471,8 +471,18 @@ function soupQ(o){return partsOf(o).filter(([k])=>SOUP_KINDS.includes(k)).reduce
 function meatQ(o){return partsOf(o).filter(([k])=>k===MEAT_T).reduce((a,[,q])=>a+q,0)}
 function soupsOf(o){const e=partsOf(o).filter(([k])=>SOUP_KINDS.includes(k));return e.length?e:null}
 const multiSoup=o=>partsOf(o).length>1;
-const kqtyH=(o,st)=>multiSoup(o)?`<div style="${st}">${partsOf(o).map(([k,q])=>`<div class="kqty"><span class="kn">${q} מנות</span><span class="kt">${esc(k)}</span></div>`).join("")}<div class="c-sub" style="text-align:center">סה"כ ${esc(o.qty)} מנות</div></div>`:`<div class="kqty"${st?` style="${st}"`:""}><span class="kn">${esc(o.qty)} מנות</span><span class="kt">${esc(o.type)}</span></div>`;
-const tyTxt=o=>multiSoup(o)?partsOf(o).map(([k,q])=>k+" "+q).join(" · "):(o&&o.type||"");
+/* 20/12 (יחיאל): בהזמנה עם כמה מרקים רושמים קודם את סך מנות המרקים, ומתחת כל מרק בנפרד, אחד מתחת לשני. מנות בשריות בשורה משלהן */
+const soupHead=o=>{const sq=soupQ(o);return sq?sq+" מנות מרקים":""};
+const kqtyH=(o,st)=>{if(!multiSoup(o))return `<div class="kqty"${st?` style="${st}"`:""}><span class="kn">${esc(o.qty)} מנות</span><span class="kt">${esc(o.type)}</span></div>`;
+  const so=soupsOf(o)||[],mq=meatQ(o),sub=(q,k)=>`<div style="text-align:center;font-weight:800;font-size:17px;line-height:1.35">${q} ${esc(k)}</div>`;
+  return `<div style="${st}">${so.length>1?`<div class="kqty"><span class="kn">${soupQ(o)} מנות</span><span class="kt">מרקים</span></div>${so.map(([k,q])=>sub(q,k)).join("")}`:so.length?`<div class="kqty"><span class="kn">${so[0][1]} מנות</span><span class="kt">${esc(so[0][0])}</span></div>`:""}${mq?`<div class="kqty"${so.length?' style="margin-top:6px"':""}><span class="kn">${mq} מנות</span><span class="kt">${esc(MEAT_T)}</span></div>`:""}${so.length&&mq?`<div class="c-sub" style="text-align:center">סה"כ ${esc(o.qty)} מנות</div>`:""}</div>`};
+/* שורה אחת (רשימות קצרות): "30 מנות מרקים: מרק עוף 10, מרק בשר 10" */
+const tyTxt=o=>{if(!multiSoup(o))return o&&o.type||"";const so=soupsOf(o)||[],mq=meatQ(o);
+  return [so.length>1?soupHead(o)+": "+so.map(([k,q])=>k+" "+q).join(", "):so.length?so[0][1]+" "+so[0][0]:"",mq?mq+" "+MEAT_T:""].filter(Boolean).join(" · ")};
+/* בכרטיס: שורת סיכום גדולה ומתחת כל סוג בשורה משלו */
+const partsCardH=o=>{if(!multiSoup(o))return `<div class="c-big">${esc(o.type||"")}</div><div class="c-big">${esc(o.qty)} מנות</div>`;
+  const so=soupsOf(o)||[],mq=meatQ(o);
+  return (so.length>1?`<div class="c-big">${esc(soupHead(o))}</div>${so.map(([k,q])=>`<div style="font-weight:700">${q} ${esc(k)}</div>`).join("")}`:so.length?`<div class="c-big">${so[0][1]} ${esc(so[0][0])}</div>`:"")+(mq?`<div class="c-big">${mq} ${esc(MEAT_T)}</div>`:"")};
 function totals(o){
   const pv=pvOf(o),ms=multiSoup(o),up=ms?null:unitPrice(o.type,o.qty,pv);
   const food=o.type==="שבת חתן"?(+o.price||0):ms?partsOf(o).reduce((a,[k,q])=>a+(unitPrice(k,q,pv)||0)*q,0):(up==null?0:up*(+o.qty||0));
@@ -1007,7 +1017,7 @@ function cube(o,opt){
    ${statusBadge(o)}
    <div class="c-addr">${esc(addrOf(o))}${bld?` <span class="c-sub">${esc(bld)}</span>`:""}</div>
    ${!opt.archive&&lineChip(o)?`<div>${lineChip(o)}</div>`:""}
-   <div class="c-big">${esc(tyTxt(o))}</div><div class="c-big">${esc(o.qty)} מנות</div>
+   ${partsCardH(o)}
    ${(o.kind&&o.kind!=="equip")||(isPickO(o)&&o.pickEquip!=null)?`<div><span class="chip" style="font-weight:800">${esc(kindLbl(o))}</span></div>`:""}
    ${o.menu&&(o.menu.sides||[]).includes("אורז לבן")?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}${o.rice==="אורז לבן"&&!(o.menu&&(o.menu.sides||[]).includes("אורז לבן"))?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}
    <div class="c-sub win-box" style="direction:ltr">${esc(o.window)}</div>
@@ -2289,7 +2299,7 @@ function kPendNote(day){const p=day.filter(o=>!isCancelled(o)&&kPending(o));if(!
 function kCancelCard(o){
   return `<div class="cube cancel" data-open="${esc(o.id)}"><div class="c1"><span>#${esc(o.num)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
   <div><span class="kcan">בוטלה${o.cancelledAt?" ב־"+esc(fmtDate(iso(new Date(o.cancelledAt))).slice(0,5))+" "+esc(hhmm(o.cancelledAt)):""}</span></div>
-  <div class="c-big">${esc(tyTxt(o))} · ${esc(o.qty)} מנות</div><div class="c-sub">${esc(o.first)} ${esc(o.last)} · ${esc(o.delivery==="איסוף עצמי"?"איסוף עצמי":o.city||"")}</div></div>`;
+  ${multiSoup(o)?partsCardH(o):`<div class="c-big">${esc(o.type||"")} · ${esc(o.qty)} מנות</div>`}<div class="c-sub">${esc(o.first)} ${esc(o.last)} · ${esc(o.delivery==="איסוף עצמי"?"איסוף עצמי":o.city||"")}</div></div>`;
 }
 /* סיכום מנות לתפריט אירועים: כל מנה שנבחרה, לכמה סועדים (או הכמות שנרשמה למנה) */
 function kDishRows(list){
@@ -2312,7 +2322,7 @@ function renderKitchenFuture(){
   const byDate=new Map();for(const o of orders.values()){if(isCancelled(o)||!o.date||o.date<t0)continue;if(!byDate.has(o.date))byDate.set(o.date,[]);byDate.get(o.date).push(o)}
   const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return iso(d)};
   const dm=s=>fmtDate(s).slice(0,5);
-  const typeLine=list=>{const T=new Map();list.forEach(o=>T.set(o.type,(T.get(o.type)||0)+(+o.qty||0)));return [...T].map(([k,q])=>`${esc(k)} <b>${q}</b>`).join(" · ")};
+  const typeLine=list=>{const T=new Map();list.forEach(o=>partsOf(o).forEach(([k,q])=>T.set(k,(T.get(k)||0)+q)));return [...T].map(([k,q])=>`${esc(k)} <b>${q}</b>`).join(" · ")};
   const cnt=n=>n===1?"הזמנה אחת":n+" הזמנות";
   const pendTag=n=>n?` <span class="kpend">${n===1?"לא מאושרת":n+" לא מאושרות"}</span>`:"";
   let h=kSubNav()+chipsHtml([["day","לפי יום"],["week","לפי שבוע"]],kitchFut,"data-kf");
@@ -2561,7 +2571,7 @@ function prepItems(o){
 }
 /* מה המטבח מכין: סוג, כמות, בחירות האירוע, אורז, אריזה והערות */
 function foodLines(o){
-  const L=[tyTxt(o)+(multiSoup(o)?" · סה\"כ ":" · ")+(+o.qty||0)+" מנות"];
+  const L=[multiSoup(o)?tyTxt(o):(o.type||"")+" · "+(+o.qty||0)+" מנות"];
   if(o.eventType)L.push("סוג האירוע: "+o.eventType);
   const m=o.menu;
   if(m)Object.entries(MENU).forEach(([k,g])=>{if((m[k]||[]).length)L.push(g.label+": "+m[k].map(n=>m.qtys&&m.qtys[n]?n+" ("+m.qtys[n]+" "+(SURCH[n]?SURCH[n].ql:"")+")":n).join(", "))});
@@ -2666,7 +2676,7 @@ function orderSheet(o){
   const m=o.menu||null,rows=[],now=new Date(),paid=/\(בתוספת תשלום\)/;
   const add=(k,items,sub)=>{if(items.length)rows.push({k,items,sub})};
   const so=soupsOf(o);
-  if(so)add("soup",so.map(([k,q])=>({n:k+(["מרק עוף","מרק בשר"].includes(k)&&o.rice&&o.rice!=="ללא"?" · אורז: "+o.rice:""),q})),so.length>1?`(${so.length} מרקים)`:"");
+  if(so)add("soup",so.map(([k,q])=>({n:k+(["מרק עוף","מרק בשר"].includes(k)&&o.rice&&o.rice!=="ללא"?" · אורז: "+o.rice:""),q})),so.length>1?`(סה"כ ${soupQ(o)} מנות מרקים)`:"");
   if(m){
     const sp={firsts:kSplit(o,"firsts"),meats:kSplit(o,"meats")};
     ["firsts","meats","sides"].forEach(k=>add(k,(m[k]||[]).map(n=>({n:kClean(n),q:sp[k]?sp[k][n].v:""})),`(${(m[k]||[]).length} מתוך ${MENU[k].hint})`));
@@ -2691,8 +2701,8 @@ function orderSheet(o){
      ${ph.length?R("טלפון:",`<bdi>${esc(ph.join(", "))}</bdi>`):""}
      ${R("כתובת:",`<b>${esc(addrOf(o))}</b>${o.building?` <span class="olt">(${esc(o.building)})</span>`:""}`)}
      <div class="osep"></div>
-     ${R("סוג הזמנה:",`<b class="ou">${esc(multiSoup(o)?tyTxt(o):o.type==="מנות בשריות"?"הזמנת מנות בשריות":o.type||"")}</b>`)}
-     ${R("מספר מנות:",`<b>${esc(o.qty)}</b>`)}
+     ${R("סוג הזמנה:",`<b class="ou">${esc(multiSoup(o)?(soupQ(o)&&meatQ(o)?"מרקים ומנות בשריות":soupQ(o)?"מרקים":MEAT_T):o.type==="מנות בשריות"?"הזמנת מנות בשריות":o.type||"")}</b>`)}
+     ${R("מספר מנות:",`<b>${esc(multiSoup(o)?[soupQ(o)?soupHead(o):"",meatQ(o)?meatQ(o)+" "+MEAT_T:""].filter(Boolean).join(" + "):o.qty)}</b>`)}
      ${R("תאריך מבוקש:",`<span class="odate">יום ${esc(dayName(o.date))}, ${esc(fmtDate(o.date))}</span>`)}
     </div>
     <div class="ocol ocol2">
@@ -2772,7 +2782,7 @@ function openOrderSheet(o){openOrderSheets([o])}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-osheet]");if(!b)return;e.stopPropagation();const o=orders.get(b.dataset.osheet);if(o)openOrderSheet(o)});
 function kitchenSummary(list,date){
   const byType={},eqT={},byHour=new Map();
-  for(const o of list){byType[o.type]=(byType[o.type]||0)+(+o.qty||0);
+  for(const o of list){partsOf(o).forEach(([k,q])=>{byType[k]=(byType[k]||0)+q});
     prepItems(o).filter(i=>i.st==="kitchen").forEach(i=>{const e=eqT[i.label]||(eqT[i.label]={n:0,man:0});if(i.qty==null)e.man++;else e.n+=i.qty});
     const d=downTimes(o),h=d?hm(Math.floor(d.target/60)*60):"ללא שעה";if(!byHour.has(h))byHour.set(h,[]);byHour.get(h).push(o)}
   return `<section class="cart"><div class="ch"><b>סיכום מטבח</b><span>${esc(dayName(date))} ${fmtDate(date)}</span><span>${list.length} הזמנות</span></div>
@@ -3087,7 +3097,7 @@ function renderPrep(){
   const card=o=>{const t=trk(o.id),d=downTimes(o),lv=lateLvl(o),mq=missingQty(o),ch=changedKeys(o),drv=users.get(o.assigneeId);
     return `<div class="cube pcard lt-${lv||"n"}" data-open="${esc(o.id)}">
      <div class="c1"><span>#${esc(o.num)}</span><span style="direction:ltr">${esc(o.window)}</span></div>
-     <div class="c-sub"><b>${esc(tyTxt(o))} · ${esc(o.qty)} מנות</b> · ${esc(o.first)} ${esc(o.last)}</div>
+     <div class="c-sub"><b>${esc(multiSoup(o)?tyTxt(o):(o.type||"")+" · "+o.qty+" מנות")}</b> · ${esc(o.first)} ${esc(o.last)}</div>
      ${d?`<div>לרדת עד <b>${hm(d.target)}</b> · אחרון ${hm(d.last)}${lv?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
      <div class="pst"><span>מטבח: <b>${kst(o)}</b></span>${needsBakery(o)?`<span>מאפייה: <b>${bDown(o)?"ירד":bkDoc(o).readyAt?"מוכן":"לא ירד"}</b></span>`:""}<span>העמסה: <b>${t.loadAt?"הועמס":t.loadMiss?"חוסר":t.loadStartAt?"בבדיקה":"—"}</b></span></div>
      ${drv?`<div class="c-sub">נהג: ${esc(fullName(drv))}</div>`:""}
