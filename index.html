@@ -423,12 +423,12 @@ const trk=id=>tracks.get(id)||{};
 const vehLabel=v=>v?[v.company,v.model,v.color,v.number].filter(Boolean).join(" · "):"";
 
 /* ============ business logic ============ */
-/* לפי התפריט: עד 30 מנות מחיר מלא, מעל 30 המחיר הנמוך. הזמנה ישנה (לפני שלב 5) קיבלה את הנמוך כבר מ-30 מנות */
+/* 20/12 (יחיאל): המחיר הנמוך כבר מ־30 מנות (30 מנות מרק עוף = 37 ₪), בכל המרקים ובכל ההזמנות. מתחת ל־30 מחיר מלא */
 function unitPrice(type,qty,pv){
-  qty=+qty||0;const low=pv>=PV?qty>30:qty>=30;
+  qty=+qty||0;const low=qty>=30;
   if(type==="מרק עוף")return low?37:45;
   if(type==="מרק בשר")return low?47:50;
-  if(type==="מרק רגל")return low?50:60; /* 20/12 (יחיאל): 50 ₪ מעל 30 מנות, 60 ₪ עד 30 */
+  if(type==="מרק רגל")return low?50:60; /* 20/12 (יחיאל): 50 ₪ מ־30 מנות, 60 ₪ מתחת ל־30 */
   if(type==="מרק שעועית")return 22;
   if(type==="מנות בשריות")return 55;
   if(type==="בצקים")return 40;
