@@ -1338,7 +1338,7 @@ function drawDetail(){
    ${statusBadge(o)}
    <div class="c-addr">${esc(addrOf(o))}</div><div class="c-sub">${esc(bld)}</div>
    ${lineChip(o)?`<div style="margin-top:4px">${lineChip(o)}</div>`:""}${!isPickO(o)&&(isDriver()||isStaff())?(lockDrv?`<span class="navb" style="margin-top:8px;opacity:.45" aria-disabled="true">🔒 ניווט בוויז</span>`:`<a class="navb" style="margin-top:8px" href="${esc(wazeUrl(o))}" target="_blank" rel="noopener">🚗 ניווט בוויז</a>`):""}
-   <div class="c-big">${esc(o.type)} · ${esc(o.qty)} מנות</div>${o.eventType?`<div class="c-sub">סוג האירוע: ${esc(o.eventType)}</div>`:""}<div class="c-sub"><b>${esc(kindLbl(o))}</b>${wareOf(o)?" · "+esc(wareLbl(o)):""}</div>${o.rice==="אורז לבן"||(o.menu&&(o.menu.sides||[]).includes("אורז לבן"))?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}
+   <div class="kqty" style="margin-top:6px"><span class="kn">${esc(o.qty)} מנות</span><span class="kt">${esc(o.type)}</span></div>${o.eventType?`<div class="c-sub">סוג האירוע: ${esc(o.eventType)}</div>`:""}<div class="c-sub"><b>${esc(kindLbl(o))}</b>${wareOf(o)?" · "+esc(wareLbl(o)):""}</div>${whiteRice(o)?`<div><mark style="background:#FF6A00;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;display:inline-block">אורז לבן</mark></div>`:""}
    <div class="c-sub win-box" style="direction:ltr">${esc(o.window)}</div>
    <div style="display:flex;flex-direction:column;align-items:center;width:100%">${drv?`<div class="c-drv" style="background:${esc(drv.color||"#8A7767")};margin-top:6px">${esc(fullName(drv))}<small>${esc(vehLabel(veh)||"ללא רכב")}</small></div>`:""}
    ${veh?(veh.photo?`<img class="avatar" style="width:64px;height:64px;display:block;align-self:center;margin-top:8px;cursor:zoom-in" data-big="${esc(veh.photo)}" ${msrc(veh.photo)} alt="${esc(vehLabel(veh))}">`:`<span class="avatar" style="width:64px;height:64px;align-self:center;margin-top:8px;font-size:12px">רכב</span>`):""}${isDriver()&&act&&drv?`<button class="btn sm" type="button" data-chveh style="margin-top:8px;align-self:center;min-height:28px;padding:0 10px;font-size:13px">שינוי רכב</button>`:""}</div>${wtrHtml(o)}
@@ -1362,11 +1362,11 @@ function drawDetail(){
    ${stageBtns(o)?`<div class="sec">${stageBtns(o)}</div>`:""}
    ${prepDetailHtml(o)}
    ${(()=>{const pl=pastryLines(o).filter(l=>!(rollsJoin(o)&&l.it.n==="לחמנייה"));return pl.length?`<div class="sec"><h3>בצקים ונלווים</h3>${pl.map(l=>`<div>${esc(pn(l.it))} × ${l.q}</div>`).join("")}</div>`:""})()}
-   ${o.menu?`<div class="sec"><h3>תפריט</h3>${Object.entries(MENU).map(([k,g])=>(o.menu[k]||[]).length?`<div style="margin-bottom:4px"><b>${g.label}:</b> ${esc(o.menu[k].join(", "))}</div>`:"").join("")}${o.menu.ware?`<div><b>כלים:</b> ${esc(wareLbl(o))}</div>`:""}${drinkTxt(o.menu)?`<div><b>שתייה:</b> ${esc(drinkTxt(o.menu))}</div>`:o.menu.drinks?`<div><b>שתייה:</b> כן</div>`:""}${Object.entries(o.menu.qtys||{}).map(([n,q])=>`<div>${esc(n)}: ${esc(q)} ${SURCH[n]?SURCH[n].ql:""}</div>`).join("")}</div>`:""}
+   ${o.menu?`<div class="sec"><h3>תפריט</h3><div class="plist kfl">${kFoodHtml(Object.assign({},o,{eventType:""}),new Set())}${(o.menu.desserts||[]).length?`<div class="kfh">קינוחים</div>${o.menu.desserts.map(n=>`<div class="kfi">${esc(kItem(o.menu,n))}</div>`).join("")}`:""}</div>${o.menu.ware?`<div style="margin-top:6px"><b>כלים:</b> ${esc(wareLbl(o))}</div>`:""}</div>`:""}
    ${o.packaging?`<div class="c-big" style="margin-top:6px;display:flex;align-items:center;gap:8px;color:${packCol(o.packaging)}">${packIcon(o.packaging,30)}אריזה: ${esc(o.packaging)}</div>`:""}
-   ${o.breads&&Object.keys(o.breads).length?`<div class="sec"><h3>מאפים</h3>${Object.entries(o.breads).map(([k,q])=>`<div>${esc(k)} × ${esc(k==="לחמניות"&&rollsJoin(o)?(+q||0)+rollsJoin(o):q)}</div>`).join("")}</div>`:""}
+   ${kBreadList(o).length?`<div class="sec"><h3>מאפים</h3><div class="plist kfl">${kBreadList(o).map(x=>`<div class="kfi">${x.q!=null?`<b class="kdn">${esc(x.q)}</b> `:""}${esc(x.l)}</div>`).join("")}</div></div>`:""}
    ${invHtml(o,act)}
-   ${o.notes?`<div class="sec"><h3>הערות</h3><div style="white-space:pre-wrap">${esc(o.notes)}</div></div>`:""}
+   ${kNotes(o)?`<div class="sec"><h3>הערות</h3><div style="white-space:pre-wrap">${esc(kNotes(o))}</div></div>`:""}
    ${o.source==="website"&&isStaff()?`<div class="sec"><h3>טופס האתר</h3><div>נשלח מהאתר${o.web&&o.web.docTime?" ב־"+esc(o.web.docTime):""}${o.web&&o.web.email?` · דוא"ל: <span style="direction:ltr;unicode-bidi:isolate">${esc(o.web.email)}</span>`:""}. עותק של הטופס נשלח גם למייל של המשרד.</div></div>`:""}
    <div class="sec"><h3>פירוט חשבון</h3>${breakdownHtml(o)}</div>
    ${isStaff()?`<div class="sec"><h3>היסטוריה</h3><div id="hist"><button class="btn sm" type="button" data-hist>הצג היסטוריה</button></div></div>`:""}
@@ -1593,7 +1593,7 @@ function opts_sides(o,title){
   const w=wareOf(o),wantDisp=o.pv>=PV?!!w&&w!=="ללא חד\"פ":SOUPS.includes(o.type),noEq=noEquipO(o);
   const soup=(SOUPS.includes(o.type)?[{key:"pitot",label:"פיתות סלוף לחוח",qty:0}]:[]).concat(wantDisp?[{key:"disp",label:w&&w!=="חד\"פ"?w:"חד פעמי",qty:0}]:[],SOUPS.includes(o.type)&&!noEq?[{key:"serve",label:"קנקנים",qty:jugs(o.qty)},{key:"tongs",label:"מלקחיים",qty:tiers(o.qty)},{key:"spoon",label:"כף חלוקה",qty:tiers(o.qty)},{key:"ladle",label:"מצקת",qty:tiers(o.qty)}]:[]);
   if(title==="ציוד שהועמס ללקוח"&&!(o.pv>=PV))return [];
-  return ((((o.menu&&o.menu.sides)||[]).includes("אורז לבן")||o.rice==="אורז לבן")?[{key:"rice",label:"אורז לבן",qty:0,hl:true}]:[]).concat(soup);
+  return (whiteRice(o)?[{key:"rice",label:"אורז לבן",qty:0,hl:true}]:[]).concat(soup);
 }
 function equipDlg(o,{title,kind}){
   const items=opts_sides(o,title).concat(equipFor(o));
@@ -1739,7 +1739,7 @@ async function wSync(ws){
 function wtrHtml(o){
   const ws=wtrsOf(o),ed=isStaff()&&!isCancelled(o);
   if(!ws.length&&!ed)return "";
-  return `<div style="margin-top:10px;text-align:center"><b>מלצרים${ws.length?" · "+ws.length:""}</b>${ws.map(w=>`<div class="c-sub" style="margin-top:2px">${esc(w.name)}${w.phone?` · <a href="tel:${esc(String(w.phone).replace(/[^\d+]/g,""))}">📞 ${esc(w.phone)}</a>`:""}</div>`).join("")}${ed?`<div><button class="btn sm" type="button" data-wedit style="margin-top:6px;min-height:28px;padding:0 10px;font-size:13px">${ws.length?"✎ עריכת מלצרים":"+ הוספת מלצרים"}</button></div>`:""}</div>`;
+  return `<div style="margin-top:10px;text-align:center">${ws.map(w=>`<div class="c-sub" style="margin-top:2px">${esc(w.name)}${w.phone?` · <a href="tel:${esc(String(w.phone).replace(/[^\d+]/g,""))}">📞 ${esc(w.phone)}</a>`:""}</div>`).join("")}${ed?`<div><button class="btn sm" type="button" data-wedit style="margin-top:6px;min-height:28px;padding:0 10px;font-size:13px">${ws.length?"✎ עריכת מלצרים":"+ הוספת מלצרים"}</button></div>`:""}</div>`;
 }
 function editWaiters(o){
   if(!isStaff())return;
@@ -2335,10 +2335,11 @@ function kDqDlg(o,k){
   const m=o.menu||{},a=m[k]||[],sp=kSplit(o,k),l=k==="firsts"?"מנות ראשונות":"בשרים";
   openModal(`<h2>${l} · #${esc(o.num)}</h2><div class="c-sub">${esc(o.qty)} מנות. שדה ריק = חלוקה אוטומטית.</div><div class="fg">${a.map(n=>`<div class="field"><label>${esc(kClean(n))}</label><input type="number" min="0" inputmode="numeric" data-dqn="${esc(n)}" value="${sp[n].ed?sp[n].v:""}" placeholder="${sp[n].v}"></div>`).join("")}</div>
    <div class="mfoot"><button class="btn pri" type="button" data-dqsave>שמירה</button><button class="btn" type="button" data-cancel>ביטול</button></div>`,md=>{
-    md.querySelectorAll("[data-cancel]").forEach(x=>x.onclick=closeModal);
+    const back=()=>{closeModal();if(detailId===o.id)drawDetail()};
+    md.querySelectorAll("[data-cancel]").forEach(x=>x.onclick=back);
     md.querySelector("[data-dqsave]").onclick=()=>{const cur=Object.assign({},trk(o.id).dishQty||{});Object.keys(cur).forEach(x=>{if(x.startsWith(k+":"))delete cur[x]});
       md.querySelectorAll("[data-dqn]").forEach(i=>{if(i.value.trim()!=="")cur[k+":"+i.dataset.dqn]=Math.max(0,Math.round(+i.value||0))});
-      updTrack(o.id,()=>({dishQty:cur}));closeModal()};
+      updTrack(o.id,()=>({dishQty:cur}));back()};
   });
 }
 function kDessHtml(o){
@@ -2515,7 +2516,8 @@ function foodLines(o){
   if(o.packaging)L.push("אריזה: "+o.packaging);
   return L;
 }
-const whiteRice=o=>o.rice==="אורז לבן"||!!(o.menu&&(o.menu.sides||[]).includes("אורז לבן"));
+/* 20/12 (יחיאל): הסימון הכתום "אורז לבן" רק במרקים, לא במנות בשריות */
+const whiteRice=o=>!isMeatO(o)&&o.rice==="אורז לבן";
 const qtyTxt=it=>it.qty==null?"ימולא במשרד":String(it.qty);
 const missingQty=o=>prepItems(o).filter(it=>it.qty==null);
 /* סימונים: המטבח במעקב ההזמנה (כמו היום), המאפייה במסמך משלה לכל הזמנה */
@@ -2736,7 +2738,7 @@ function loadRows(o){
   const K=P.filter(i=>i.g==="kitchen"),first=K.filter(i=>i.key==="kalk"||i.key==="cool"),tools=K.filter(i=>i.key!=="kalk"&&i.key!=="cool");
   const m=o.menu,F=[],S=[],D=[],cl=n=>String(n).replace(/\s*\(בתוספת תשלום\)/,"");
   if(isMeatO(o)&&m){
-    ["meats","sides","firsts"].forEach(c=>(m[c]||[]).forEach(n=>F.push({key:"f:"+n,label:cl(n),qty:(m.qtys||{})[n]||null,g:"kitchen",hl:n==="אורז לבן"})));
+    ["meats","sides","firsts"].forEach(c=>(m[c]||[]).forEach(n=>F.push({key:"f:"+n,label:cl(n),qty:(m.qtys||{})[n]||null,g:"kitchen",hl:false})));
     (m.desserts||[]).forEach(n=>D.push({key:"f:"+n,label:cl(n),qty:(m.qtys||{})[n]||null,g:"dessert"}));
     if(drinkTxt(m))Object.entries(drinkQ(m)).forEach(([n,q])=>D.push({key:"f:drink:"+n,label:n,qty:q,g:"drink"}));else if(m.drinks)D.push({key:"f:drinks",label:"שתייה",qty:null,g:"drink"});
     (m.salads||[]).forEach(n=>S.push({key:"s:"+n,label:cl(n),qty:null,g:"salad"}));
@@ -2890,12 +2892,14 @@ function prepDetailHtml(o){
   const t=trk(o.id),its=prepItems(o),ch=changedKeys(o),d=downTimes(o),lv=lateLvl(o);
   if(o.type==="בצקים"&&!its.length)return "";
   const line=i=>`<div class="${ch.has(i.key)?"pchg":""}"><b>${esc(qtyTxt(i))}</b> ${esc(i.label)}${i.ret?" <small>(חוזר)</small>":""}${i.edited?" <small>(שונה ידנית)</small>":""}</div>`;
-  const grp=st=>{const l=its.filter(i=>i.st===st);return l.length?`<div style="margin-top:6px"><b>${st==="corridor"?"להוסיף במסדרון":"מה"+ST_LBL[st]}:</b>${l.map(line).join("")}</div>`:""};
+  /* 20/12: כמו בכרטיס המטבח: כלי חלוקה, חד פעמי, מאפים ומסדרון. "ימולא במשרד" לקלקרים רק למשרד ולאדמין */
+  const grp0=(t,l)=>l.length?`<div class="kfh">${t}</div>${l.map(line).join("")}`:"";
+  const grp=st=>st==="kitchen"?grp0("כלי חלוקה",its.filter(i=>i.st==="kitchen"&&!i.disp&&!(i.key==="kalk"&&i.qty==null&&!isStaff())))+grp0(kWareKind(o)==="lux"?"חד פעמי מהודר"+(wareCol(o)?" "+wareCol(o):""):"חד פעמי",its.filter(i=>i.st==="kitchen"&&i.disp).map(i=>Object.assign({},i,{label:String(i.label).replace(/\s*\(מהודר[^)]*\)/,"")}))):grp0(st==="corridor"?"להוסיף במסדרון":"מה"+ST_LBL[st],its.filter(i=>i.st===st));
   const sh=t.eqMissing&&openShort(t);
   return `<div class="sec prep"><h3>רשימת הכנה</h3>
-   ${d&&!isCancelled(o)?`<div>לרדת למסדרון עד <b>${hm(d.target)}</b> · אחרון ${hm(d.last)}${lv?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
+   ${d&&!isCancelled(o)?`<div>לרדת למסדרון עד <b>${hm(d.target)}</b>${lv?` · <span class="lvl-${lv}">${LVL_LBL[lv]}</span>`:""}</div>`:""}
    <div>מטבח: ${kDown(o)?"ירד":t.readyAt?"מוכן":t.prepStartAt?"בהכנה":"עוד לא התחיל"}${needsBakery(o)?" · מאפייה: "+(bDown(o)?"ירד":bkDoc(o).readyAt?"מוכן":"עוד לא"):""}</div>
-   ${grp("kitchen")}${grp("bakery")}${grp("corridor")}
+   <div class="plist kfl">${grp("kitchen")}${grp("bakery")}${grp("corridor")}</div>
    ${its.some(i=>i.amit)?`<div>לחמניות מעמית: ${o.amitAt?"הוזמנו "+fmtDate(iso(new Date(o.amitAt)))+" "+hhmm(o.amitAt):"<b>עוד לא הוזמנו</b>"}</div>`:""}
    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-cart="${esc(o.id)}">🖨 דף עגלה</button>${isStaff()&&its.some(i=>i.edit)?`<button class="btn sm" type="button" data-eqq="${esc(o.id)}">✎ כמויות ציוד</button>`:""}${isStaff()&&its.some(i=>i.amit)?`<button class="btn sm" type="button" data-amit="${esc(o.id)}">${o.amitAt?"↶ ביטול סימון לחמניות":"✓ הלחמניות מעמית הוזמנו"}</button>`:""}</div>
    ${t.loadMiss&&t.loadMiss.length?`<div class="flag" style="margin-top:8px;display:block">חוסר בהעמסה: ${esc((t.loadMissing||[]).join(", "))}${t.loadAt?(t.loadMissOk?" · אושר":""):" · ממתין לאישור משרד"}</div>${isStaff()&&!t.loadAt?`<button class="btn pri" type="button" data-lmok="${esc(o.id)}" style="margin-top:6px">אשר יציאה עם החוסר</button>`:""}`:""}
